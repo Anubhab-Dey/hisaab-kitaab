@@ -1,0 +1,75 @@
+# Publishes a signed APK as a GitHub Release.
+# Run it from the Actions tab ("Run workflow"), or push a tag like v0.1.0.
+# The release page can be opened on the phone to download and install the APK.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v5
+
+      - name: Set version
+        run: |
+          count=$(git rev-list --count HEAD)
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            name="${GITHUB_REF_NAME#v}"
+            tag="$GITHUB_REF_NAME"
+          else
+            name="0.1.$count"
+            tag="build-$count"
+          fi
+          echo "HK_VERSION_CODE=$count" >> "$GITHUB_ENV"
+          echo "HK_VERSION_NAME=$name" >> "$GITHUB_ENV"
+          echo "RELEASE_TAG=$tag" >> "$GITHUB_ENV"
+
+      - name: Load signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.HK_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.HK_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.HK_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.HK_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::error::The signing key secrets are missing. A release must be signed with the permanent key."
+            exit 1
+          fi
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          {
+            echo "HK_KEYSTORE_PATH=$RUNNER_TEMP/release.jks"
+            echo "HK_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD"
+            echo "HK_KEY_ALIAS=$KEY_ALIAS"
+            echo "HK_KEY_PASSWORD=$KEY_PASSWORD"
+          } >> "$GITHUB_ENV"
+
+      - name: Test and build
+        run: ./gradlew --stacktrace testDebugUnitTest assembleRelease
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          apk="hisaab-kitaab-$HK_VERSION_NAME.apk"
+          cp app/build/outputs/apk/release/*.apk "$apk"
+          gh release create "$RELEASE_TAG" "$apk" \
+            --target "$GITHUB_SHA" \
+            --title "Hisaab Kitaab $HK_VERSION_NAME" \
+            --notes "Signed APK built from ${GITHUB_SHA::7}. Download it on your phone and open it to install or update."

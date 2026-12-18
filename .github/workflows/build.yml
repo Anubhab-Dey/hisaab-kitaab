@@ -1,0 +1,77 @@
+# Builds and tests the app on every push and pull request.
+# The APKs are attached to the run as a downloadable artifact.
+name: Build
+
+on:
+  push:
+    branches: ["**"]
+    tags-ignore: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0 # full history, so the commit count can be the version code
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v5
+
+      - name: Set version
+        run: |
+          echo "HK_VERSION_CODE=$(git rev-list --count HEAD)" >> "$GITHUB_ENV"
+          echo "HK_VERSION_NAME=0.1.$(git rev-list --count HEAD)-$(git rev-parse --short HEAD)" >> "$GITHUB_ENV"
+
+      - name: Load signing key
+        # Secrets are not passed to pull requests from forks; the step then skips
+        # and the release APK is left unsigned.
+        env:
+          KEYSTORE_BASE64: ${{ secrets.HK_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.HK_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.HK_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.HK_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::warning::No signing key secret set; the release APK will be unsigned."
+            exit 0
+          fi
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          {
+            echo "HK_KEYSTORE_PATH=$RUNNER_TEMP/release.jks"
+            echo "HK_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD"
+            echo "HK_KEY_ALIAS=$KEY_ALIAS"
+            echo "HK_KEY_PASSWORD=$KEY_PASSWORD"
+          } >> "$GITHUB_ENV"
+
+      - name: Test and build
+        run: ./gradlew --stacktrace testDebugUnitTest assembleDebug assembleRelease
+
+      - name: Collect APKs
+        run: |
+          mkdir -p out
+          cp app/build/outputs/apk/debug/*.apk out/hisaab-kitaab-debug.apk
+          cp app/build/outputs/apk/release/*.apk out/hisaab-kitaab-release.apk
+
+      - uses: actions/upload-artifact@v5
+        with:
+          name: hisaab-kitaab-${{ env.HK_VERSION_NAME }}
+          path: out/*.apk
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v5
+        if: failure()
+        with:
+          name: test-reports
+          path: app/build/reports/

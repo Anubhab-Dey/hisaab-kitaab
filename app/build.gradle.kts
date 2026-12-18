@@ -1,0 +1,81 @@
+plugins {
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.ksp)
+    alias(libs.plugins.room3)
+}
+
+// Release signing comes from environment variables, set by GitHub Actions from
+// repository secrets. The same key must sign every release, or Android refuses
+// to install the update over the old app.
+val releaseKeystore: String? = System.getenv("HK_KEYSTORE_PATH")
+
+android {
+    namespace = "com.hisaabkitaab"
+    compileSdk = 36
+
+    defaultConfig {
+        applicationId = "com.hisaabkitaab"
+        minSdk = 26 // Android 8.0
+        targetSdk = 36
+        // CI passes the run number so every build installs over the previous one.
+        versionCode = (System.getenv("HK_VERSION_CODE") ?: "1").toInt()
+        versionName = System.getenv("HK_VERSION_NAME") ?: "0.1.0-dev"
+    }
+
+    signingConfigs {
+        if (releaseKeystore != null) {
+            create("release") {
+                storeFile = file(releaseKeystore)
+                storePassword = System.getenv("HK_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("HK_KEY_ALIAS")
+                keyPassword = System.getenv("HK_KEY_PASSWORD")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            signingConfig = signingConfigs.findByName("release")
+        }
+        debug {
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-debug"
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    buildFeatures {
+        compose = true
+    }
+}
+
+room3 {
+    // Schema history is committed so database migrations can be checked.
+    schemaDirectory("$projectDir/schemas")
+}
+
+dependencies {
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+
+    implementation(platform(libs.compose.bom))
+    implementation(libs.compose.ui)
+    implementation(libs.compose.ui.tooling.preview)
+    implementation(libs.compose.material3)
+    debugImplementation(libs.compose.ui.tooling)
+
+    implementation(libs.room3.runtime)
+    implementation(libs.sqlite.bundled)
+    ksp(libs.room3.compiler)
+
+    testImplementation(libs.junit)
+}
