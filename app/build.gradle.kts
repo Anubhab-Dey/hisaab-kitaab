@@ -25,6 +25,7 @@ android {
         // CI passes the run number so every build installs over the previous one.
         versionCode = (System.getenv("HK_VERSION_CODE") ?: "1").toInt()
         versionName = System.getenv("HK_VERSION_NAME") ?: "0.1.0-dev"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     signingConfigs {
@@ -56,6 +57,19 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    lint {
+        // Lint runs on GitHub for every push; any error fails the build.
+        abortOnError = true
+        checkDependencies = true
+        htmlReport = true
+        sarifReport = true
+    }
+
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+        animationsDisabled = true
+    }
+
     buildFeatures {
         compose = true
     }
@@ -82,4 +96,12 @@ dependencies {
     ksp(libs.room3.compiler)
 
     testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
+
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.kotlinx.coroutines.test)
+    androidTestImplementation(platform(libs.compose.bom))
+    androidTestImplementation(libs.compose.ui.test.junit4)
+    debugImplementation(libs.compose.ui.test.manifest)
 }

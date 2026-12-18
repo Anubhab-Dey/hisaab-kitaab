@@ -1,5 +1,8 @@
-# Builds and tests the app on every push and pull request.
-# The APKs are attached to the run as a downloadable artifact.
+# Runs on every push and pull request. All jobs run in parallel on GitHub:
+#   unit-tests    fast JVM tests
+#   lint          Android Lint; any error fails the run
+#   device-tests  the app and database on real Android emulators (oldest supported + recent)
+#   build         debug and release APKs, attached to the run for download
 name: Build
 
 on:
@@ -13,26 +16,97 @@ concurrency:
   group: build-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+  checks: write # lets the test-report step show results on the run
+
 jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/setup
+      - run: ./gradlew --stacktrace testDebugUnitTest testReleaseUnitTest
+      - uses: mikepenz/action-junit-report@v5
+        if: always()
+        with:
+          check_name: Unit test results
+          report_paths: app/build/test-results/**/*.xml
+      - uses: actions/upload-artifact@v5
+        if: failure()
+        with:
+          name: unit-test-reports
+          path: app/build/reports/tests/
+
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/setup
+      - run: ./gradlew --stacktrace lintDebug
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: lint-report
+          path: app/build/reports/lint-results-debug.*
+
+  device-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        api-level: [26, 35] # Android 8.0 (oldest supported) and Android 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/setup
+
+      - name: Enable KVM (hardware acceleration for the emulator)
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Build test APKs
+        run: ./gradlew --stacktrace assembleDebug assembleDebugAndroidTest
+
+      - name: Run tests on emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api-level }}
+          arch: x86_64
+          target: ${{ matrix.api-level >= 30 && 'google_apis' || 'default' }}
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: ./gradlew --stacktrace connectedDebugAndroidTest
+
+      - uses: mikepenz/action-junit-report@v5
+        if: always()
+        with:
+          check_name: Device test results (API ${{ matrix.api-level }})
+          report_paths: app/build/outputs/androidTest-results/connected/**/*.xml
+      - uses: actions/upload-artifact@v5
+        if: failure()
+        with:
+          name: device-test-reports-api${{ matrix.api-level }}
+          path: app/build/reports/androidTests/
+
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
         with:
-          fetch-depth: 0 # full history, so the commit count can be the version code
-
-      - uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: "17"
-
-      - uses: gradle/actions/setup-gradle@v5
-
-      - name: Set version
-        run: |
-          echo "HK_VERSION_CODE=$(git rev-list --count HEAD)" >> "$GITHUB_ENV"
-          echo "HK_VERSION_NAME=0.1.$(git rev-list --count HEAD)-$(git rev-parse --short HEAD)" >> "$GITHUB_ENV"
+          fetch-depth: 0
+      - uses: ./.github/actions/setup
 
       - name: Load signing key
         # Secrets are not passed to pull requests from forks; the step then skips
@@ -55,8 +129,7 @@ jobs:
             echo "HK_KEY_PASSWORD=$KEY_PASSWORD"
           } >> "$GITHUB_ENV"
 
-      - name: Test and build
-        run: ./gradlew --stacktrace testDebugUnitTest assembleDebug assembleRelease
+      - run: ./gradlew --stacktrace assembleDebug assembleRelease
 
       - name: Collect APKs
         run: |
@@ -70,8 +143,9 @@ jobs:
           path: out/*.apk
           if-no-files-found: error
 
+      # Room writes the database schema here; keep a copy so schema changes can be committed.
       - uses: actions/upload-artifact@v5
-        if: failure()
         with:
-          name: test-reports
-          path: app/build/reports/
+          name: room-schemas
+          path: app/schemas/
+          if-no-files-found: ignore

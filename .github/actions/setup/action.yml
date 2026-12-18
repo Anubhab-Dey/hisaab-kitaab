@@ -1,0 +1,17 @@
+name: Set up build
+description: JDK 17, Gradle with caching, and the version number from the commit count.
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-java@v5
+      with:
+        distribution: temurin
+        java-version: "17"
+
+    - uses: gradle/actions/setup-gradle@v5
+
+    - name: Set version
+      shell: bash
+      run: |
+        echo "HK_VERSION_CODE=$(git rev-list --count HEAD)" >> "$GITHUB_ENV"
+        echo "HK_VERSION_NAME=0.1.$(git rev-list --count HEAD)-$(git rev-parse --short HEAD)" >> "$GITHUB_ENV"

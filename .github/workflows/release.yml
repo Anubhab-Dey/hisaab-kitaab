@@ -61,7 +61,7 @@ jobs:
           } >> "$GITHUB_ENV"
 
       - name: Test and build
-        run: ./gradlew --stacktrace testDebugUnitTest assembleRelease
+        run: ./gradlew --stacktrace testDebugUnitTest lintRelease assembleRelease
 
       - name: Publish release
         env:
