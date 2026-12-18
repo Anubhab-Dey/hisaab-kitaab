@@ -91,6 +91,12 @@ dependencies {
     implementation(libs.compose.material3)
     debugImplementation(libs.compose.ui.tooling)
 
+    // One coroutines version for the app and its tests (a mismatch crashes device tests).
+    implementation(platform(libs.kotlinx.coroutines.bom))
+    implementation(libs.kotlinx.coroutines.android)
+    testImplementation(platform(libs.kotlinx.coroutines.bom))
+    androidTestImplementation(platform(libs.kotlinx.coroutines.bom))
+
     implementation(libs.room3.runtime)
     implementation(libs.sqlite.bundled)
     ksp(libs.room3.compiler)
