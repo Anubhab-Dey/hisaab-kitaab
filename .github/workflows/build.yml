@@ -72,7 +72,7 @@ jobs:
       - name: Free disk space (the emulator needs several GB)
         run: |
           sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/local/share/boost \
-            "$AGENT_TOOLSDIRECTORY" /usr/local/lib/android/sdk/ndk /usr/share/swift
+            /usr/local/lib/android/sdk/ndk /usr/share/swift
           df -h /
 
       - name: Enable KVM (hardware acceleration for the emulator)
