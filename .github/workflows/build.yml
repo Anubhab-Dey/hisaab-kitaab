@@ -29,7 +29,7 @@ jobs:
         with:
           fetch-depth: 0
       - uses: ./.github/actions/setup
-      - run: ./gradlew --stacktrace testDebugUnitTest testReleaseUnitTest
+      - run: ./gradlew --stacktrace test
       - uses: mikepenz/action-junit-report@v5
         if: always()
         with:
@@ -69,6 +69,12 @@ jobs:
           fetch-depth: 0
       - uses: ./.github/actions/setup
 
+      - name: Free disk space (the emulator needs several GB)
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/local/share/boost \
+            "$AGENT_TOOLSDIRECTORY" /usr/local/lib/android/sdk/ndk /usr/share/swift
+          df -h /
+
       - name: Enable KVM (hardware acceleration for the emulator)
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -85,6 +91,9 @@ jobs:
           arch: x86_64
           target: ${{ matrix.api-level >= 30 && 'google_apis' || 'default' }}
           disable-animations: true
+          disk-size: 2048M
+          ram-size: 2048M
+          emulator-boot-timeout: 600
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
           script: ./gradlew --stacktrace connectedDebugAndroidTest
 
