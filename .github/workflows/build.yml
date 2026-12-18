@@ -1,4 +1,4 @@
-# Runs on every push and pull request. All jobs run in parallel on GitHub:
+# Runs on every push (this project does not use pull requests). All jobs run in parallel on GitHub:
 #   unit-tests    fast JVM tests
 #   lint          Android Lint; any error fails the run
 #   device-tests  the app and database on real Android emulators (oldest supported + recent)
@@ -9,7 +9,6 @@ on:
   push:
     branches: ["**"]
     tags-ignore: ["v*"]
-  pull_request:
   workflow_dispatch:
 
 concurrency:
