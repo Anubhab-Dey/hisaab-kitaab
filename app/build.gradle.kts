@@ -12,7 +12,11 @@ val releaseKeystore: String? = System.getenv("HK_KEYSTORE_PATH")
 
 android {
     namespace = "com.hisaabkitaab"
-    compileSdk = 36
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
 
     defaultConfig {
         applicationId = "com.hisaabkitaab"
