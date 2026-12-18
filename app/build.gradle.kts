@@ -61,8 +61,6 @@ android {
         // Lint runs on GitHub for every push; any error fails the build.
         abortOnError = true
         checkDependencies = true
-        htmlReport = true
-        sarifReport = true
     }
 
     testOptions {
