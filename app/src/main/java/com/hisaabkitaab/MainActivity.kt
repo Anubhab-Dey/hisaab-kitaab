@@ -52,9 +52,6 @@ private fun Welcome(version: String, modifier: Modifier = Modifier) {
 }
 
 @Preview(showBackground = true)
-private fun ComponentActivity.versionName(): String =
-    packageManager.getPackageInfo(packageName, 0).versionName ?: ""
-
 @Composable
 private fun WelcomePreview() {
     HisaabKitaabTheme { Welcome("0.1.0") }
