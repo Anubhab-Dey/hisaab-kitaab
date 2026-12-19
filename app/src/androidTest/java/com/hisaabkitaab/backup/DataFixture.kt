@@ -44,8 +44,8 @@ class DataFixture(name: String = "data") {
     lateinit var data: AppData
     val ledger get() = Ledger(data.db, clock)
 
-    suspend fun open(): DataFixture {
-        data = AppData.open(context, paths, clock, AppVersion(7, "0.3.0-test"))
+    suspend fun open(version: AppVersion = AppVersion(7, "0.3.0-test")): DataFixture {
+        data = AppData.open(context, paths, clock, version)
         return this
     }
 

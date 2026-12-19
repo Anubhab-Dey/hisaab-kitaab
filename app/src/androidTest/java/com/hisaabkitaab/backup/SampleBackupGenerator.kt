@@ -2,6 +2,7 @@ package com.hisaabkitaab.backup
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.hisaabkitaab.data.AppVersion
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
@@ -21,7 +22,8 @@ import java.io.File
 class SampleBackupGenerator {
     @Test fun generate() = runTest {
         assumeTrue(InstrumentationRegistry.getArguments().getString("generateSampleBackup") == "true")
-        val f = DataFixture("sample").open()
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val f = DataFixture("sample").open(AppVersion.of(context)) // the real build's version
         try {
             SampleData.populate(f, seed = 20261219, transactions = 300)
             val report = f.health()
