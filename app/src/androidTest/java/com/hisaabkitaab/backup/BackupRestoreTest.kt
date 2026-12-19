@@ -136,18 +136,20 @@ class BackupRestoreTest {
         val before = f.dump()
         f.data.close()
 
-        // Swap in junk and "kill the app" after the old files are out and the new database is in.
+        // Swap in junk and "kill the app" after the old files are out and the new database is in,
+        // just before the new receipts would move.
         val junkDir = File(f.paths.staging, "junk").apply { mkdirs() }
         val junkDb = File(junkDir, "ready.db").apply { writeText("not a database") }
-        var moves = 0
+        val junkReceipts = File(junkDir, "receipts").apply { mkdirs() }
         try {
             DataSwap(f.paths) { from, to ->
-                if (moves++ == 3) throw IllegalStateException("killed")
+                if (to == f.paths.receipts && from == junkReceipts) throw IllegalStateException("killed")
                 Mover.RENAME.move(from, to)
-            }.swapIn(junkDb, File(junkDir, "receipts"))
+            }.swapIn(junkDb, junkReceipts)
         } catch (_: IllegalStateException) {
         }
         assertTrue(f.paths.restoreMarker.exists())
+        assertEquals("not a database", f.paths.database.readText())
 
         f.data = AppData.open(f.context, f.paths, f.clock, com.hisaabkitaab.data.AppVersion(7, "0.3.0-test"))
         assertEquals(before, f.dump())
@@ -207,7 +209,10 @@ class BackupRestoreTest {
         }
         // A missing receipt, an extra file, a file longer than recorded.
         ZipBytes.of(good).apply { entries.remove(receiptPath) }.let { target.assertRefused(it.bytes(), ::damaged) }
-        ZipBytes.of(good).apply { entries["../../databases/evil.db"] = byteArrayOf(1) }.let { target.assertRefused(it.bytes(), ::damaged) }
+        ZipBytes.of(good).apply { entries["notes.txt"] = byteArrayOf(1) }.let { target.assertRefused(it.bytes(), ::damaged) }
+        // A path that climbs out of the folder. Android 14+ refuses to open such a zip at all.
+        ZipBytes.of(good).apply { entries["../../databases/evil.db"] = byteArrayOf(1) }
+            .let { target.assertRefused(it.bytes()) { p -> damaged(p) || notABackup(p) } }
         ZipBytes.of(good).apply { entries[receiptPath] = entries.getValue(receiptPath) + byteArrayOf(0) }
             .let { target.assertRefused(it.bytes(), ::damaged) }
         // Not a backup at all: random bytes, half a file, a zip without a manifest, another app's manifest.
