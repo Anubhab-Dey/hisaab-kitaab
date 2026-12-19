@@ -1,0 +1,32 @@
+package com.hisaabkitaab.entry
+
+/** Why the add and edit sheet is open. Saved as a short text so it survives rotation. */
+sealed interface EntryRequest {
+    val code: String
+
+    data object New : EntryRequest {
+        override val code get() = "new"
+    }
+
+    data class Edit(val txnId: Long) : EntryRequest {
+        override val code get() = "edit:$txnId"
+    }
+
+    /** A new refund (or cashback) of this purchase. */
+    data class RefundOf(val purchaseId: Long) : EntryRequest {
+        override val code get() = "refund:$purchaseId"
+    }
+
+    companion object {
+        fun decode(code: String?): EntryRequest? {
+            if (code == null) return null
+            if (code == "new") return New
+            val id = code.substringAfter(':').toLongOrNull() ?: return null
+            return when (code.substringBefore(':')) {
+                "edit" -> Edit(id)
+                "refund" -> RefundOf(id)
+                else -> null
+            }
+        }
+    }
+}

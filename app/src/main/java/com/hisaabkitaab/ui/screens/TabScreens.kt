@@ -20,6 +20,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import com.hisaabkitaab.data.db.TxnKind
+import com.hisaabkitaab.entry.TxnSummary
+import com.hisaabkitaab.ui.components.AmountText
+import com.hisaabkitaab.ui.components.ListRow
+import com.hisaabkitaab.ui.components.dateLabel
+import com.hisaabkitaab.ui.components.rowAmountStyle
 import com.hisaabkitaab.money.CalendarPrefs
 import com.hisaabkitaab.money.PeriodKind
 import com.hisaabkitaab.money.Periods
@@ -87,16 +95,60 @@ fun HomeScreen(calendar: CalendarPrefs, onOpen: (Route) -> Unit, today: LocalDat
     }
 }
 
+/**
+ * Transactions, newest first by day, each opening the edit sheet. A plain list for now: grouping
+ * totals, search, filters, the detail screen and bulk edit arrive with thread 6.
+ */
 @Composable
-fun TransactionsScreen(onOpen: (Route) -> Unit) {
+fun TransactionsScreen(
+    onOpen: (Route) -> Unit,
+    recent: List<TxnSummary> = emptyList(),
+    onEdit: (Long) -> Unit = {},
+    today: LocalDate = LocalDate.now(),
+) {
     Column(Modifier.fillMaxSize()) {
         TabTopBar("Transactions", actions = { SearchAction(onOpen) })
-        EmptyState(
-            icon = HkIcons.List,
-            title = "No transactions yet",
-            body = "Everything you add shows up here, newest first, grouped by day.",
-        )
+        if (recent.isEmpty()) {
+            EmptyState(
+                icon = HkIcons.List,
+                title = "No transactions yet",
+                body = "Everything you add shows up here, newest first, grouped by day.",
+            )
+            return@Column
+        }
+        LazyColumn(
+            Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = FAB_CLEARANCE),
+        ) {
+            recent.groupBy { it.date }.forEach { (day, txns) ->
+                item(key = "day-$day") {
+                    SectionHeader(dateLabel(day, today), Modifier.padding(top = 14.dp, bottom = 4.dp))
+                }
+                items(txns, key = { it.id }) { t ->
+                    ListRow(
+                        title = t.headline,
+                        subtitle = listOf(kindWord(t.kind), if (t.title != null) t.what else t.via)
+                            .filter { it.isNotEmpty() }.joinToString(" · "),
+                        trailing = {
+                            AmountText(t.size, style = rowAmountStyle(), plusSign = t.kind == TxnKind.INCOME || t.kind == TxnKind.REFUND)
+                        },
+                        onClick = { onEdit(t.id) },
+                    )
+                }
+            }
+        }
     }
+}
+
+/** A plain word for what a transaction was. */
+fun kindWord(kind: TxnKind): String = when (kind) {
+    TxnKind.SPEND -> "Spent"
+    TxnKind.INCOME -> "Received"
+    TxnKind.REFUND -> "Refund"
+    TxnKind.TRANSFER -> "Transfer"
+    TxnKind.REPAYMENT -> "Paid back"
+    TxnKind.OPENING -> "Opening balance"
+    TxnKind.ADJUSTMENT -> "Adjustment"
 }
 
 @Composable

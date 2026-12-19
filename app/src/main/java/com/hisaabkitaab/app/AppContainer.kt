@@ -4,6 +4,8 @@ import android.content.Context
 import android.util.Log
 import androidx.core.content.edit
 import com.hisaabkitaab.data.AppData
+import com.hisaabkitaab.entry.AppEntryData
+import com.hisaabkitaab.entry.EntryData
 import com.hisaabkitaab.settings.SettingsStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -16,7 +18,10 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 /** The app's long-lived parts, made once the data has opened. */
-class AppServices(val data: AppData, val settings: SettingsStore, val upkeep: DailyUpkeep)
+class AppServices(val data: AppData, val settings: SettingsStore, val upkeep: DailyUpkeep) {
+    /** What the add and edit sheet reads and saves, always from the database open now. */
+    val entries: EntryData = AppEntryData({ data.db }, data.database, data.receipts)
+}
 
 /** Whether the app's data is open yet. */
 sealed interface StartState {

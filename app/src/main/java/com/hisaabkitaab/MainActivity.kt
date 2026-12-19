@@ -77,6 +77,7 @@ class MainActivity : ComponentActivity() {
                 onThemeChange = { choice -> container.scope.launch { services.settings.setTheme(choice) } },
                 versionName = version,
                 showDesignPreview = BuildConfig.DEBUG,
+                entryData = services.entries,
             )
         }
     }

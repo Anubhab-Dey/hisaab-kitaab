@@ -58,3 +58,14 @@ data class BulkChange(
         },
     )
 }
+
+/**
+ * What the add and edit sheet saves in one go ([Ledger.saveEntry]): the transaction (new when
+ * [txnId] is null), the purchase it refunds (refunds only), and the receipts it should have.
+ */
+data class EntrySave(
+    val draft: TxnDraft,
+    val txnId: Long? = null,
+    val refundOf: Long? = null,
+    val attachmentIds: Set<Long> = emptySet(),
+)

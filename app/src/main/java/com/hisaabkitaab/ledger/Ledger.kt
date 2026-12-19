@@ -12,6 +12,7 @@ import com.hisaabkitaab.data.db.LineTag
 import com.hisaabkitaab.data.db.PersonDetail
 import com.hisaabkitaab.data.db.Tag
 import com.hisaabkitaab.data.db.Txn
+import com.hisaabkitaab.data.db.TxnAttachment
 import com.hisaabkitaab.data.db.TxnPerson
 import com.hisaabkitaab.data.db.TxnTag
 import com.hisaabkitaab.data.db.Reconciliation
@@ -410,6 +411,51 @@ class Ledger(private val db: AppDatabase, private val clock: Clock = Clock.syste
             }
         }
         changed
+    }
+
+    // --- Saving from the add and edit sheet -------------------------------------------------
+
+    /**
+     * Saves what the add or edit sheet holds, all or nothing: the transaction itself (new when
+     * [EntrySave.txnId] is null), which purchase it refunds, and exactly which receipts it has.
+     * Returns the transaction id.
+     *
+     * The refund link is part of the entry: a refund may point at one purchase, any other kind at
+     * none. Receipts and the link are not part of the edit history, so undoing an edit leaves them
+     * as they are (see docs/decisions/0007).
+     */
+    suspend fun saveEntry(entry: EntrySave): Long = db.withWriteTransaction {
+        val draft = entry.draft
+        val refundOf = entry.refundOf
+        if (refundOf != null && draft.kind != TxnKind.REFUND) {
+            refuse(LedgerProblem.Invalid("Only a refund can be linked to a purchase"))
+        }
+        if (refundOf != null && refundOf == entry.txnId) {
+            refuse(LedgerProblem.Invalid("A transaction cannot refund itself"))
+        }
+        val id = if (entry.txnId == null) {
+            createInTx(draft)
+        } else {
+            // Drop a link that is going away first, so the new amounts are not checked against it.
+            val old = ops.purchaseOf(entry.txnId)
+            if (old != null && old != refundOf) ops.deleteLink(entry.txnId, old, TxnLinkKind.REFUND_OF)
+            updateInTx(entry.txnId, draft)
+            entry.txnId
+        }
+        if (refundOf != null && ops.purchaseOf(id) != refundOf) {
+            requireRefundable(refundOf)
+            ops.insertLink(TxnLink(fromTxnId = id, toTxnId = refundOf, kind = TxnLinkKind.REFUND_OF))
+            checkRefunds(id)
+        }
+        val receipts = db.receiptsDao()
+        val had = receipts.forTxn(id).map { it.id }.toSet()
+        val wanted = entry.attachmentIds
+        (had - wanted).forEach { receipts.unlink(id, it) }
+        (wanted - had).forEach {
+            receipts.byId(it) ?: refuse(LedgerProblem.Invalid("Receipt $it does not exist"))
+            receipts.link(TxnAttachment(id, it))
+        }
+        id
     }
 
     // --- Refunds --------------------------------------------------------------------------

@@ -20,7 +20,20 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import com.hisaabkitaab.entry.EntryData
+import com.hisaabkitaab.entry.EntryRequest
+import com.hisaabkitaab.entry.TxnSummary
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -71,10 +84,16 @@ fun AppShell(
     onThemeChange: (ThemeChoice) -> Unit,
     versionName: String,
     showDesignPreview: Boolean,
+    entryData: EntryData? = null,
 ) {
     var nav by rememberSaveable(stateSaver = navSaver) { mutableStateOf(NavState()) }
-    var adding by rememberSaveable { mutableStateOf(false) }
+    // Why the add and edit sheet is open ("new", "edit:12"...), or null when it is closed.
+    var entryCode by rememberSaveable { mutableStateOf<String?>(null) }
     val screenStates = rememberSaveableStateHolder()
+    val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val recentFlow = remember(entryData) { entryData?.recentFlow() ?: flowOf(emptyList()) }
+    val recent by recentFlow.collectAsState(initial = emptyList())
 
     fun go(next: NavState) {
         // Forget the saved state of screens that left every back stack.
@@ -86,6 +105,7 @@ fun AppShell(
     BackHandler(enabled = nav.back() != null) { nav.back()?.let(::go) }
 
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
             if (nav.atTabRoot) {
                 NavigationBar(containerColor = HkTheme.colors.navBar) {
@@ -115,7 +135,7 @@ fun AppShell(
                 // A plain FAB with our own row, so "Add" is part of the button's merged label.
                 // (M3's extended FAB left its label out of the merged node on both test phones.)
                 FloatingActionButton(
-                    onClick = { adding = true },
+                    onClick = { entryCode = EntryRequest.New.code },
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary,
                     modifier = Modifier.heightIn(min = 56.dp),
@@ -149,13 +169,41 @@ fun AppShell(
                         onThemeChange = onThemeChange,
                         versionName = versionName,
                         showDesignPreview = showDesignPreview,
+                        recent = recent,
+                        onEdit = { id -> entryCode = EntryRequest.Edit(id).code },
                     )
                 }
             }
         }
     }
 
-    if (adding) AddSheet(onDismiss = { adding = false })
+    val request = EntryRequest.decode(entryCode)
+    if (request != null) {
+        key(entryCode) {
+            AddSheet(
+                onDismiss = { entryCode = null },
+                request = request,
+                data = entryData,
+                onSaved = { id, isNew ->
+                    entryCode = null
+                    scope.launch {
+                        val result = snackbar.showSnackbar(
+                            message = if (isNew) "Saved" else "Changes saved",
+                            actionLabel = "Undo",
+                            duration = SnackbarDuration.Short,
+                        )
+                        if (result == SnackbarResult.ActionPerformed) {
+                            try {
+                                entryData?.undoLast(id)
+                            } catch (e: Exception) {
+                                snackbar.showSnackbar(e.message ?: "Could not undo")
+                            }
+                        }
+                    }
+                },
+            )
+        }
+    }
 }
 
 @Composable
@@ -167,11 +215,13 @@ private fun Screen(
     onThemeChange: (ThemeChoice) -> Unit,
     versionName: String,
     showDesignPreview: Boolean,
+    recent: List<TxnSummary>,
+    onEdit: (Long) -> Unit,
 ) {
     when (route) {
         is Route.Root -> when (route.tab) {
             Tab.HOME -> HomeScreen(settings.calendar, onOpen)
-            Tab.TRANSACTIONS -> TransactionsScreen(onOpen)
+            Tab.TRANSACTIONS -> TransactionsScreen(onOpen, recent, onEdit)
             Tab.PEOPLE -> PeopleScreen()
             Tab.MORE -> MoreScreen(onOpen, versionName, showDesignPreview)
         }
