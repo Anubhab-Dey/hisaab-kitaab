@@ -1,6 +1,7 @@
 package com.hisaabkitaab.backup
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.hisaabkitaab.data.AppDatabase
 import com.hisaabkitaab.data.AppData
 import com.hisaabkitaab.data.DataSwap
 import com.hisaabkitaab.data.Mover
@@ -90,7 +91,7 @@ class BackupRestoreTest {
         f.data.discard(pending)
         val dao = f.data.db.ledgerDao()
         assertEquals(1, m.formatVersion)
-        assertEquals(1, m.schemaVersion)
+        assertEquals(AppDatabase.SCHEMA_VERSION, m.schemaVersion)
         assertEquals("0.3.0-test", m.appVersionName)
         assertEquals(7L, m.appVersionCode)
         assertEquals(f.clock.millis(), m.createdAt)
@@ -177,7 +178,7 @@ class BackupRestoreTest {
         val newer = { p: RestoreProblem -> p is RestoreProblem.MadeByNewerVersion }
 
         for (change in listOf<(BackupManifest) -> BackupManifest>(
-            { it.copy(schemaVersion = 2) },
+            { it.copy(schemaVersion = AppDatabase.SCHEMA_VERSION + 1) },
             { it.copy(formatVersion = 2) },
             { it.copy(encryption = "aes-256-gcm") },
         )) {
@@ -188,7 +189,7 @@ class BackupRestoreTest {
 
         // The database itself says it is newer, whatever the manifest claims.
         val zip = ZipBytes.of(good)
-        zip.editDatabase(target.paths.staging, "PRAGMA user_version = 2")
+        zip.editDatabase(target.paths.staging, "PRAGMA user_version = ${AppDatabase.SCHEMA_VERSION + 1}")
         target.assertRefused(zip.bytes(), newer)
     }
 

@@ -3,7 +3,7 @@
 Phase 1, thread 9. Builds the PIN (salted hash) and fingerprint lock with a lock delay, the
 lock screen, More › App lock, private accounts that hide from Home, lists, search and totals
 until shown, and a device test that the installed app asks for no network permission.
-**Schema 1 → 2**, with a hand-written, tested migration. Three earlier tests changed, listed
+**Schema 1 → 2**, with a hand-written, tested migration. Six earlier tests changed, listed
 below with their reasons.
 
 ## Decided by Anubhab
@@ -93,3 +93,7 @@ below with their reasons.
   is now dropped like the others, which is what the test was written to check.
 - `AppShellTest.laterScreensSayWhatIsComing` became `appLockOpensFromMoreAndBackReturns`: no
   screen is "still to come", so it opens App lock without data (it says so) and checks Back.
+- `BackupRestoreTest.manifestComesFirstAndDescribesTheData` expected `schemaVersion` 1, and
+  `backupsFromANewerAppAreRefused` used 2 as "newer". Both meant "the version this app writes"
+  and "one above it", so they now say `AppDatabase.SCHEMA_VERSION` and `SCHEMA_VERSION + 1`, and
+  the next schema step will not break them again.
