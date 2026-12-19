@@ -199,7 +199,8 @@ class HomeAndDataScreensTest {
         compose.onNodeWithText("Week starts on").performClick()
         pickInSheet("Tuesday")
         compose.waitUntil(5_000) { settings.calendar.weekStart == DayOfWeek.TUESDAY }
-        compose.waitUntil(5_000) { compose.onAllNodes(hasText("Tuesday") and hasClickAction()).fetchSemanticsNodes().isEmpty() }
+        // The sheet has closed. (Not "Tuesday": the page's own row now says Tuesday too.)
+        compose.waitUntil(5_000) { compose.onAllNodes(hasText("Wednesday")).fetchSemanticsNodes().isEmpty() }
         compose.onNodeWithText("Month starts on the").performClick()
         // 31 choices, so the sheet has a search box; typing narrows the list to the one wanted.
         compose.waitUntil(5_000) { compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isNotEmpty() }
