@@ -76,8 +76,23 @@ class AddSheetTest {
 
     private fun pick(name: String) {
         compose.waitUntil(5_000) { compose.onAllNodes(hasText(name) and hasAnyAncestor(hasTestTag("picker"))).fetchSemanticsNodes().isNotEmpty() }
+        val before = shown()
         compose.tapWhenStill(hasText(name) and hasAnyAncestor(hasTestTag("picker")))
+        compose.waitForIdle()
+        trail += "pick $name: before $before; after ${shown()}"
     }
+
+    /** Steps taken, for the failure message. */
+    private val trail = mutableListOf<String>()
+
+    /** Every text and description on screen. */
+    private fun shown(): List<String> =
+        compose.onAllNodes(SemanticsMatcher("anything") { true }, useUnmergedTree = true).fetchSemanticsNodes()
+            .mapNotNull { n ->
+                val t = n.config.getOrElseNullable(androidx.compose.ui.semantics.SemanticsProperties.Text) { null }?.joinToString { it.text }
+                val d = n.config.getOrElseNullable(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription) { null }?.joinToString()
+                listOfNotNull(t, d).joinToString(" / ").ifBlank { null }
+            }
 
     private fun save() {
         compose.onNodeWithText("Save").performClick()
@@ -85,13 +100,7 @@ class AddSheetTest {
             compose.waitUntil(10_000) { compose.onAllNodes(hasText("New transaction") or hasText("Edit transaction")).fetchSemanticsNodes().isEmpty() }
         } catch (e: Throwable) {
             // Say what the sheet showed, so a failure on a slow emulator can be read from the report.
-            val shown = compose.onAllNodes(SemanticsMatcher("anything") { true }, useUnmergedTree = true).fetchSemanticsNodes()
-                .mapNotNull { n ->
-                    val t = n.config.getOrElseNullable(androidx.compose.ui.semantics.SemanticsProperties.Text) { null }?.joinToString { it.text }
-                    val d = n.config.getOrElseNullable(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription) { null }?.joinToString()
-                    listOfNotNull(t, d).joinToString(" / ").ifBlank { null }
-                }
-            throw AssertionError("The sheet stayed open after Save. On screen: $shown", e)
+            throw AssertionError("The sheet stayed open after Save. On screen: ${shown()}\nSteps: ${trail.joinToString("\n")}", e)
         }
     }
 
