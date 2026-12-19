@@ -43,7 +43,7 @@ class NavStateTest {
     }
 
     @Test fun survivesSavingAsText() {
-        val s = start.selectTab(Tab.MORE).push(Route.Appearance).push(Route.Later(LaterFeature.BACKUP))
+        val s = start.selectTab(Tab.MORE).push(Route.Appearance).push(Route.Later(LaterFeature.APP_LOCK))
             .selectTab(Tab.TRANSACTIONS).push(Route.Search).push(Route.TxnDetail(42))
         assertEquals(s, NavState.decode(s.encode()))
     }
@@ -61,5 +61,16 @@ class NavStateTest {
         val routes = Tab.entries.map { Route.Root(it) } + Route.Appearance + Route.DesignPreview +
             LaterFeature.entries.map { Route.Later(it) } + Route.Search + Route.Bin + Route.TxnDetail(7)
         routes.forEach { assertEquals(it, Route.fromKey(it.key)) }
+    }
+
+    @Test fun homeSettingsAndDataRoutesReadBack() {
+        listOf(Route.HomeEdit, Route.CalendarSettings, Route.Backup, Route.Restore, Route.DeleteEverything)
+            .forEach { assertEquals(it, Route.fromKey(it.key)) }
+    }
+
+    /** Back up, restore and the calendar were "later" screens before thread 8; a saved stack holding one drops it. */
+    @Test fun aSavedLaterScreenThatNowExistsIsDropped() {
+        val s = NavState.decode("more|more:more,later:backup,later:calendar,later:app_lock")
+        assertEquals(listOf(Route.Root(Tab.MORE), Route.Later(LaterFeature.APP_LOCK)), s.stack)
     }
 }

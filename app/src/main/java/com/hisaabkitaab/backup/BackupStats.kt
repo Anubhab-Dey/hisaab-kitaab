@@ -7,11 +7,16 @@ import androidx.sqlite.SQLiteConnection
  * connection (a backup copy, or a restored database before it goes live).
  */
 internal object BackupStats {
+    const val COUNT_TRANSACTIONS = "SELECT COUNT(*) FROM txn WHERE deleted_at IS NULL"
+    const val COUNT_ACCOUNTS = "SELECT COUNT(*) FROM account"
+    const val COUNT_PEOPLE = "SELECT COUNT(*) FROM person"
+    const val COUNT_RECEIPTS = "SELECT COUNT(*) FROM attachment"
+
     fun counts(c: SQLiteConnection) = BackupCounts(
-        transactions = long(c, "SELECT COUNT(*) FROM txn WHERE deleted_at IS NULL"),
-        accounts = long(c, "SELECT COUNT(*) FROM account"),
-        people = long(c, "SELECT COUNT(*) FROM person"),
-        receipts = long(c, "SELECT COUNT(*) FROM attachment"),
+        transactions = long(c, COUNT_TRANSACTIONS),
+        accounts = long(c, COUNT_ACCOUNTS),
+        people = long(c, COUNT_PEOPLE),
+        receipts = long(c, COUNT_RECEIPTS),
     )
 
     /** Each account's balance: lines of transactions not in the bin, private accounts included. */

@@ -17,6 +17,7 @@ import com.hisaabkitaab.data.db.TxnListDao
 import com.hisaabkitaab.data.db.HealthDao
 import com.hisaabkitaab.data.db.HomeCard
 import com.hisaabkitaab.data.db.LedgerDao
+import com.hisaabkitaab.data.db.HomeDao
 import com.hisaabkitaab.data.db.ManageDao
 import com.hisaabkitaab.data.db.Line
 import com.hisaabkitaab.data.db.LineTag
@@ -75,6 +76,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun entryDao(): EntryDao
     abstract fun txnListDao(): TxnListDao
     abstract fun manageDao(): ManageDao
+    abstract fun homeDao(): HomeDao
 
     companion object {
         const val FILE_NAME = "hisaab-kitaab.db"

@@ -16,9 +16,6 @@ enum class Tab(override val code: String) : Coded {
 
 /** Parts of the app that later threads build; until then their rows lead to a short note. */
 enum class LaterFeature(override val code: String, val title: String) : Coded {
-    BACKUP("backup", "Back up to a file"),
-    RESTORE("restore", "Restore from a file"),
-    CALENDAR("calendar", "Your calendar and number style"),
     APP_LOCK("app_lock", "App lock"),
 }
 
@@ -100,7 +97,35 @@ sealed interface Route {
         override val key get() = (if (tag) "txns_tag:" else "txns_of:") + id
     }
 
+    // --- Home, settings and your data (thread 8) -------------------------------------------
+
+    /** Which cards Home shows, and their order. */
+    data object HomeEdit : Route {
+        override val key get() = "home_edit"
+    }
+
+    /** Week, month and year start, and how numbers are grouped. */
+    data object CalendarSettings : Route {
+        override val key get() = "calendar_settings"
+    }
+
+    data object Backup : Route {
+        override val key get() = "backup"
+    }
+
+    data object Restore : Route {
+        override val key get() = "restore"
+    }
+
+    data object DeleteEverything : Route {
+        override val key get() = "delete_everything"
+    }
+
     companion object {
+        private val plain: List<Route> by lazy {
+            listOf(Appearance, DesignPreview, Search, Bin, Accounts, Categories, HomeEdit, CalendarSettings, Backup, Restore, DeleteEverything)
+        }
+
         private val withId: Map<String, (Long) -> Route> = mapOf(
             "txn" to ::TxnDetail,
             "account" to ::Account,
@@ -117,13 +142,8 @@ sealed interface Route {
 
         fun fromKey(key: String): Route? {
             codeOf<Tab>(key)?.let { return Root(it) }
+            plain.firstOrNull { it.key == key }?.let { return it }
             return when {
-                key == Appearance.key -> Appearance
-                key == DesignPreview.key -> DesignPreview
-                key == Search.key -> Search
-                key == Bin.key -> Bin
-                key == Accounts.key -> Accounts
-                key == Categories.key -> Categories
                 key.substringBefore(':') in withId ->
                     key.substringAfter(':', "").toLongOrNull()?.let { withId.getValue(key.substringBefore(':'))(it) }
                 key.startsWith("later:") -> codeOf<LaterFeature>(key.removePrefix("later:"))?.let(::Later)

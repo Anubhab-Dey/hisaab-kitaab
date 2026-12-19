@@ -2,7 +2,10 @@ package com.hisaabkitaab.data
 
 import android.content.Context
 import androidx.core.content.pm.PackageInfoCompat
+import androidx.room3.useReaderConnection
+import com.hisaabkitaab.backup.BackupCounts
 import com.hisaabkitaab.backup.BackupManifest
+import com.hisaabkitaab.backup.BackupStats
 import com.hisaabkitaab.backup.BackupWriter
 import com.hisaabkitaab.backup.PendingRestore
 import com.hisaabkitaab.backup.Receipts
@@ -72,6 +75,17 @@ class AppData private constructor(
      */
     suspend fun backup(out: OutputStream): BackupManifest = lock.withLock {
         withContext(Dispatchers.IO) { writer.write(db, out) }
+    }
+
+    /** What is on the phone now, counted as a backup's manifest counts it, to set beside a preview. */
+    suspend fun currentCounts(): BackupCounts = db.useReaderConnection { c ->
+        suspend fun count(sql: String): Long = c.usePrepared(sql) { st -> st.step(); st.getLong(0) }
+        BackupCounts(
+            transactions = count(BackupStats.COUNT_TRANSACTIONS),
+            accounts = count(BackupStats.COUNT_ACCOUNTS),
+            people = count(BackupStats.COUNT_PEOPLE),
+            receipts = count(BackupStats.COUNT_RECEIPTS),
+        )
     }
 
     // --- Restore ------------------------------------------------------------------------------

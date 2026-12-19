@@ -3,7 +3,11 @@ package com.hisaabkitaab.app
 import android.content.Context
 import android.util.Log
 import androidx.core.content.edit
+import com.hisaabkitaab.backup.AppDataCare
+import com.hisaabkitaab.backup.DataCare
 import com.hisaabkitaab.data.AppData
+import com.hisaabkitaab.home.AppHomeData
+import com.hisaabkitaab.home.HomeData
 import com.hisaabkitaab.entry.AppEntryData
 import com.hisaabkitaab.entry.EntryData
 import com.hisaabkitaab.txns.AppTxnData
@@ -31,6 +35,12 @@ class AppServices(val data: AppData, val settings: SettingsStore, val upkeep: Da
 
     /** What the Accounts, Categories and tags, and People screens read and change. */
     val manage: ManageData = AppManageData({ data.db }, data.database)
+
+    /** What Home and Customise Home read and change. */
+    val home: HomeData = AppHomeData({ data.db }, data.database, manage)
+
+    /** Back up, restore and delete everything. */
+    val care: DataCare = AppDataCare(data)
 }
 
 /** Whether the app's data is open yet. */

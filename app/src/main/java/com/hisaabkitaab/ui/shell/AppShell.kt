@@ -58,7 +58,16 @@ import com.hisaabkitaab.ui.nav.Tab
 import com.hisaabkitaab.ui.screens.AddSheet
 import com.hisaabkitaab.ui.screens.AppearanceScreen
 import com.hisaabkitaab.ui.screens.DesignPreviewScreen
-import com.hisaabkitaab.ui.screens.HomeScreen
+import com.hisaabkitaab.backup.DataCare
+import com.hisaabkitaab.home.HomeData
+import com.hisaabkitaab.money.CalendarPrefs
+import com.hisaabkitaab.money.NumberStyle
+import com.hisaabkitaab.ui.care.BackupScreen
+import com.hisaabkitaab.ui.care.DeleteEverythingScreen
+import com.hisaabkitaab.ui.care.RestoreScreen
+import com.hisaabkitaab.ui.home.HomeEditScreen
+import com.hisaabkitaab.ui.home.HomeScreen
+import com.hisaabkitaab.ui.screens.CalendarSettingsScreen
 import com.hisaabkitaab.ui.screens.LaterScreen
 import com.hisaabkitaab.ui.screens.MoreScreen
 import com.hisaabkitaab.manage.ManageData
@@ -103,6 +112,10 @@ fun AppShell(
     entryData: EntryData? = null,
     txnData: TxnData? = null,
     manageData: ManageData? = null,
+    homeData: HomeData? = null,
+    dataCare: DataCare? = null,
+    onNumberStyleChange: (NumberStyle) -> Unit = {},
+    onCalendarChange: (CalendarPrefs) -> Unit = {},
 ) {
     var nav by rememberSaveable(stateSaver = navSaver) { mutableStateOf(NavState()) }
     // Why the add and edit sheet is open ("new", "edit:12"...), or null when it is closed.
@@ -209,6 +222,17 @@ fun AppShell(
                         txnData = txnData,
                         manageData = manageData,
                         onEntry = { entryCode = it.code },
+                        homeData = homeData,
+                        dataCare = dataCare,
+                        onNumberStyleChange = onNumberStyleChange,
+                        onCalendarChange = onCalendarChange,
+                        // A restore or undo replaced all data: screens elsewhere may show things
+                        // that are gone, so every other tab starts again from its root.
+                        onDataReplaced = { go(NavState(tab = nav.tab, stacks = NavState().stacks + (nav.tab to nav.stack))) },
+                        onDeletedEverything = {
+                            go(NavState())
+                            messenger.show("Everything was deleted", null)
+                        },
                     )
                 }
             }
@@ -244,17 +268,28 @@ private fun Screen(
     txnData: TxnData?,
     manageData: ManageData?,
     onEntry: (EntryRequest) -> Unit,
+    homeData: HomeData?,
+    dataCare: DataCare?,
+    onNumberStyleChange: (NumberStyle) -> Unit,
+    onCalendarChange: (CalendarPrefs) -> Unit,
+    onDataReplaced: () -> Unit,
+    onDeletedEverything: () -> Unit,
 ) {
     val openTxn: (Long) -> Unit = { onOpen(Route.TxnDetail(it)) }
     when (route) {
         is Route.Root -> when (route.tab) {
-            Tab.HOME -> HomeScreen(settings.calendar, onOpen)
+            Tab.HOME -> HomeScreen(settings.calendar, onOpen, homeData)
             Tab.TRANSACTIONS -> TransactionsScreen(onOpen, txnData, settings.calendar)
             Tab.PEOPLE -> PeopleScreen(manageData, onOpen)
             Tab.MORE -> MoreScreen(onOpen, versionName, showDesignPreview)
         }
         Route.Appearance -> AppearanceScreen(settings.theme, onThemeChange, onBack)
         Route.DesignPreview -> DesignPreviewScreen(onBack)
+        Route.HomeEdit -> HomeEditScreen(homeData, onBack)
+        Route.CalendarSettings -> CalendarSettingsScreen(settings, onNumberStyleChange, onCalendarChange, onBack)
+        Route.Backup -> BackupScreen(dataCare, onBack)
+        Route.Restore -> RestoreScreen(dataCare, onBack, onReplaced = onDataReplaced)
+        Route.DeleteEverything -> DeleteEverythingScreen(dataCare, onBack, onOpen, onDeleted = onDeletedEverything)
         is Route.Later -> LaterScreen(route.feature, onBack)
         Route.Search -> SearchScreen(txnData, settings.calendar, onBack, onOpenTxn = { onOpen(Route.TxnDetail(it)) })
         Route.Bin -> BinScreen(txnData, onBack, onOpenTxn = { onOpen(Route.TxnDetail(it)) })

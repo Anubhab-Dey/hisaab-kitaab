@@ -75,11 +75,15 @@ class MainActivity : ComponentActivity() {
             AppShell(
                 settings = current,
                 onThemeChange = { choice -> container.scope.launch { services.settings.setTheme(choice) } },
+                onNumberStyleChange = { style -> container.scope.launch { services.settings.setNumberStyle(style) } },
+                onCalendarChange = { prefs -> container.scope.launch { services.settings.setCalendar(prefs) } },
                 versionName = version,
                 showDesignPreview = BuildConfig.DEBUG,
                 entryData = services.entries,
                 txnData = services.txns,
                 manageData = services.manage,
+                homeData = services.home,
+                dataCare = services.care,
             )
         }
     }

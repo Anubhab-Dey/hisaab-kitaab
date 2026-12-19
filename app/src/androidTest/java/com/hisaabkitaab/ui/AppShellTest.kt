@@ -98,9 +98,9 @@ class AppShellTest {
 
     @Test fun laterScreensSayWhatIsComing() {
         show()
-        // Search arrived in thread 6 and Accounts in thread 7, so this checks a screen that is still to come.
+        // Search arrived in thread 6, Accounts in 7 and backup in 8, so this checks a screen that is still to come.
         tab("More").performClick()
-        compose.onNodeWithText("Back up to a file").performScrollTo().performClick()
+        compose.onNodeWithText("App lock").performScrollTo().performClick()
         compose.onNodeWithText("Arrives in an upcoming build").assertIsDisplayed()
         pressBack()
         compose.onNodeWithText("Quiet by default").performScrollTo().assertIsDisplayed()
