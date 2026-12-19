@@ -77,8 +77,8 @@ class DataCareTest {
     }
 
     @Test fun restoringWithoutAPreviewOrAfterCancelChangesNothing() = runTest {
-        val a = fixture(seed = 14, transactions = 10)
-        val b = fixture(seed = 15, transactions = 10)
+        val a = fixture(seed = 14, transactions = 30)
+        val b = fixture(seed = 15, transactions = 30)
         val before = b.dump()
         val c = care(b)
         assertFailsWith<RestoreException> { c.restorePreviewed() }
@@ -90,7 +90,7 @@ class DataCareTest {
     }
 
     @Test fun aFileThatIsNotABackupIsRefusedWithAPlainReason() = runTest {
-        val f = fixture(seed = 16, transactions = 5)
+        val f = fixture(seed = 16, transactions = 30)
         val before = f.dump()
         val e = assertFailsWith<RestoreException> { care(f).preview(ByteArrayInputStream("hello".toByteArray())) }
         assertEquals(RestoreProblem.NotABackup, e.problem)

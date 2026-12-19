@@ -2,6 +2,7 @@ package com.hisaabkitaab.ui
 
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
@@ -60,6 +61,9 @@ class ManageScreensTest {
 
     /** Presses calculator keys. The reconcile sheet scrolls; the amount sheet does not. */
     private fun keys(vararg spoken: String, scroll: Boolean = true) = spoken.forEach {
+        // The keypad's sheet opens after the keyboard is put away; on API 29 the first key was
+        // looked for before the sheet existed (CI run 50510877073), so wait for the key to be there.
+        compose.waitUntil(5_000) { compose.onAllNodes(hasContentDescription(it)).fetchSemanticsNodes().isNotEmpty() }
         val key = compose.onNodeWithContentDescription(it)
         (if (scroll) key.performScrollTo() else key).performClick()
     }

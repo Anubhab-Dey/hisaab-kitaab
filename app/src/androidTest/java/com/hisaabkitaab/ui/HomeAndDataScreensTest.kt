@@ -23,6 +23,8 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.hisaabkitaab.backup.BackupCounts
@@ -75,8 +77,8 @@ class HomeAndDataScreensTest {
         val layout = MutableStateFlow(HomeLayout.DEFAULT)
         val month = MonthSummary(
             Periods.containing(LocalDate.now(), PeriodKind.MONTH, CalendarPrefs()),
-            spent = 750_00, cameIn = 50_000_00,
-            parts = listOf(RibbonPart(1, "Shopping", 500_00), RibbonPart(2, "Transport", 250_00)),
+            spent = 760_00, cameIn = 50_000_00,
+            parts = listOf(RibbonPart(1, "Shopping", 510_00), RibbonPart(2, "Transport", 250_00)),
         )
         val accounts = AccountsOverview.of(listOf(AccountItem(1, "SBI savings", AccountType.BANK, balance = 1_24_300_00)))
         val people = PeopleOverview.of(listOf(PersonItem(5, "Shantanu", balance = 400_00), PersonItem(6, "Kaushik", balance = -750_00)))
@@ -156,12 +158,22 @@ class HomeAndDataScreensTest {
         compose.onNode(hasText(row) and hasClickAction()).performScrollTo().performClick()
     }
 
+    /**
+     * Chooses an option in a picker sheet by its click action, not by a tap at its place: in CI
+     * run 50510877073 a tap on "Tuesday" found the row but did not pick it while the sheet was
+     * still sliding in. What is tested here is the choice being saved, not the sheet's movement.
+     */
+    private fun pickInSheet(text: String) {
+        compose.waitUntil(5_000) { compose.onAllNodes(hasText(text) and hasClickAction()).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNode(hasText(text) and hasClickAction()).performSemanticsAction(SemanticsActions.OnClick)
+    }
+
     private fun waitFor(text: String) =
         compose.waitUntil(5_000) { compose.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty() }
 
     @Test fun homeShowsTheMonthAccountsAndPeople() {
         show()
-        compose.onNodeWithText("₹750.00").assertIsDisplayed()
+        compose.onNodeWithText("₹760.00").assertIsDisplayed()
         compose.onNodeWithText("₹50,000.00").assertIsDisplayed()
         compose.onNodeWithText("Shopping").assertIsDisplayed()
         compose.onNodeWithText("SBI savings").performScrollTo().assertIsDisplayed()
@@ -185,14 +197,14 @@ class HomeAndDataScreensTest {
         show()
         more("Your calendar and number style")
         compose.onNodeWithText("Week starts on").performClick()
-        compose.onNode(hasText("Tuesday") and hasClickAction()).performClick()
+        pickInSheet("Tuesday")
         compose.waitUntil(5_000) { settings.calendar.weekStart == DayOfWeek.TUESDAY }
         compose.waitUntil(5_000) { compose.onAllNodes(hasText("Tuesday") and hasClickAction()).fetchSemanticsNodes().isEmpty() }
         compose.onNodeWithText("Month starts on the").performClick()
         // 31 choices, so the sheet has a search box; typing narrows the list to the one wanted.
         compose.waitUntil(5_000) { compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isNotEmpty() }
         compose.onAllNodes(hasSetTextAction()).onFirst().performTextInput("25")
-        compose.onNode(hasText("25th") and hasClickAction()).performClick()
+        pickInSheet("25th")
         compose.waitUntil(5_000) { settings.calendar.monthStartDay == 25 }
         waitFor("25th (for a salary on that day)")
     }

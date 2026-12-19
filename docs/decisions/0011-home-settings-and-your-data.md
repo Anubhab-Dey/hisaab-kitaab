@@ -4,7 +4,7 @@ Phase 1, thread 8. Builds Home's cards (this month, accounts, people) with Custo
 (switch each on or off, move it up or down), More › Your calendar and number style, More ›
 Back up to a file, Restore from a file (with preview and undo) and Delete everything. Schema
 unchanged (v1, `1.json` untouched): `home_card` and `setting` were already in the phase 1
-schema. Two earlier tests changed, listed below with their reasons.
+schema. Three earlier tests changed, listed below with their reasons.
 
 ## Changed behaviour
 
@@ -29,6 +29,19 @@ schema. Two earlier tests changed, listed below with their reasons.
 - `NavStateTest.survivesSavingAsText` pushed `Later(BACKUP)`; that value no longer exists, so it
   pushes `Later(APP_LOCK)`. What it checks (a stack with a later screen saves and reads back) is
   unchanged.
+
+- `ManageScreensTest.keys` now waits for a key to exist before pressing it. On API 29 (CI run
+  50510877073) `addAnAccountWithWhatItHeld` looked for key "5" before the keypad sheet had
+  opened: the report says no node had that description, so the sheet was not there yet (not a
+  tap in the wrong place). The test passed on main twice before; the wait only covers the gap
+  between putting the keyboard away and the sheet appearing. What it checks is unchanged.
+
+## Test lessons from this thread
+
+- New sheet-picker steps in `HomeAndDataScreensTest` choose an option by its click action, not
+  a tap. Evidence: the "Tuesday" row was found, the tap was sent, and nothing was picked, while
+  the sheet was still sliding in. These tests check that a choice is saved; the sheet's own
+  movement is Material's to test. No waits for "stillness" were added.
 
 ## Choices
 
