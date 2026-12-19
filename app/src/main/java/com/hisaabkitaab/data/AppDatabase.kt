@@ -1,46 +1,95 @@
 package com.hisaabkitaab.data
 
 import android.content.Context
-import androidx.room3.Dao
+import androidx.room3.ColumnTypeConverters
 import androidx.room3.Database
-import androidx.room3.Entity
-import androidx.room3.Insert
-import androidx.room3.PrimaryKey
-import androidx.room3.Query
 import androidx.room3.Room
 import androidx.room3.RoomDatabase
+import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
-import kotlinx.coroutines.flow.Flow
+import com.hisaabkitaab.data.db.AccountDetail
+import com.hisaabkitaab.data.db.Attachment
+import com.hisaabkitaab.data.db.Bucket
+import com.hisaabkitaab.data.db.CategoryDetail
+import com.hisaabkitaab.data.db.Converters
+import com.hisaabkitaab.data.db.HealthDao
+import com.hisaabkitaab.data.db.HomeCard
+import com.hisaabkitaab.data.db.LedgerDao
+import com.hisaabkitaab.data.db.Line
+import com.hisaabkitaab.data.db.LineTag
+import com.hisaabkitaab.data.db.LiveBucket
+import com.hisaabkitaab.data.db.LiveLine
+import com.hisaabkitaab.data.db.LiveLineAll
+import com.hisaabkitaab.data.db.LiveTxn
+import com.hisaabkitaab.data.db.LiveTxnAll
+import com.hisaabkitaab.data.db.MergeLog
+import com.hisaabkitaab.data.db.PersonDetail
+import com.hisaabkitaab.data.db.Reconciliation
+import com.hisaabkitaab.data.db.SchemaExtras
+import com.hisaabkitaab.data.db.Setting
+import com.hisaabkitaab.data.db.SystemDetail
+import com.hisaabkitaab.data.db.Tag
+import com.hisaabkitaab.data.db.Template
+import com.hisaabkitaab.data.db.TemplateLine
+import com.hisaabkitaab.data.db.TemplateTag
+import com.hisaabkitaab.data.db.Txn
+import com.hisaabkitaab.data.db.TxnAttachment
+import com.hisaabkitaab.data.db.TxnLink
+import com.hisaabkitaab.data.db.TxnPerson
+import com.hisaabkitaab.data.db.TxnRevision
+import com.hisaabkitaab.data.db.TxnTag
+import java.time.Clock
 
 /**
- * Minimal placeholder schema so the build exercises Room end to end.
- * The real data model (accounts, transactions, people, splits...) replaces it
- * in the foundation phase; nothing is released yet, so no migration is needed.
+ * The whole app's data: one SQLite file. Schema version 1 is the phase 1 data model.
+ *
+ * Until the v1.0 release no real data exists, so version 1 may still change. From v1.0 on,
+ * every change bumps the version and ships a hand-written, tested migration. The app never uses
+ * Room's "wipe and recreate" fallback: a failed upgrade stops and leaves the data untouched.
  */
-@Entity(tableName = "account")
-data class Account(
-    @PrimaryKey(autoGenerate = true) val id: Long = 0,
-    val name: String,
-    val openingBalancePaise: Long = 0,
+@Database(
+    version = 1,
+    exportSchema = true,
+    entities = [
+        Bucket::class, AccountDetail::class, CategoryDetail::class, PersonDetail::class,
+        SystemDetail::class, Txn::class, Line::class, Tag::class, TxnTag::class, LineTag::class,
+        TxnPerson::class, TxnLink::class, TxnRevision::class, Attachment::class,
+        TxnAttachment::class, Template::class, TemplateLine::class, TemplateTag::class,
+        Reconciliation::class, Setting::class, HomeCard::class, MergeLog::class,
+    ],
+    views = [LiveTxnAll::class, LiveTxn::class, LiveLineAll::class, LiveLine::class, LiveBucket::class],
 )
-
-@Dao
-interface AccountDao {
-    @Query("SELECT * FROM account ORDER BY name")
-    fun observeAll(): Flow<List<Account>>
-
-    @Insert
-    suspend fun insert(account: Account): Long
-}
-
-@Database(entities = [Account::class], version = 1, exportSchema = true)
+@ColumnTypeConverters(Converters::class)
 abstract class AppDatabase : RoomDatabase() {
-    abstract fun accountDao(): AccountDao
+    abstract fun ledgerDao(): LedgerDao
+    abstract fun healthDao(): HealthDao
 
     companion object {
-        fun build(context: Context): AppDatabase =
-            Room.databaseBuilder<AppDatabase>(context.applicationContext, "hisaab-kitaab.db")
-                .setDriver(BundledSQLiteDriver())
+        const val FILE_NAME = "hisaab-kitaab.db"
+
+        fun build(
+            context: Context,
+            clock: Clock = Clock.systemUTC(),
+            name: String = FILE_NAME,
+        ): AppDatabase =
+            Room.databaseBuilder<AppDatabase>(context.applicationContext, name)
+                .configure(clock)
                 .build()
+
+        /** A throwaway database in memory, for tests. */
+        fun inMemory(context: Context, clock: Clock = Clock.systemUTC()): AppDatabase =
+            Room.inMemoryDatabaseBuilder<AppDatabase>(context.applicationContext)
+                .configure(clock)
+                .build()
+
+        private fun RoomDatabase.Builder<AppDatabase>.configure(clock: Clock) =
+            setDriver(BundledSQLiteDriver())
+                .addCallback(
+                    object : RoomDatabase.Callback() {
+                        override suspend fun onOpen(connection: SQLiteConnection) {
+                            SchemaExtras.apply(connection, clock.millis())
+                        }
+                    },
+                )
     }
 }
