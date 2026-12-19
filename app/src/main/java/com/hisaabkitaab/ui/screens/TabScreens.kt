@@ -15,19 +15,18 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import com.hisaabkitaab.txns.TxnData
+import com.hisaabkitaab.txns.TxnFilter
+import com.hisaabkitaab.ui.txns.TxnBrowser
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import com.hisaabkitaab.data.db.TxnKind
-import com.hisaabkitaab.entry.TxnSummary
-import com.hisaabkitaab.ui.components.AmountText
-import com.hisaabkitaab.ui.components.ListRow
-import com.hisaabkitaab.ui.components.dateLabel
-import com.hisaabkitaab.ui.components.rowAmountStyle
 import com.hisaabkitaab.money.CalendarPrefs
 import com.hisaabkitaab.money.PeriodKind
 import com.hisaabkitaab.money.Periods
@@ -49,7 +48,7 @@ private val FAB_CLEARANCE = 88.dp
 
 @Composable
 private fun SearchAction(onOpen: (Route) -> Unit) {
-    IconButton(onClick = { onOpen(Route.Later(LaterFeature.SEARCH)) }) {
+    IconButton(onClick = { onOpen(Route.Search) }) {
         Icon(HkIcons.Search, contentDescription = "Search")
     }
 }
@@ -96,59 +95,38 @@ fun HomeScreen(calendar: CalendarPrefs, onOpen: (Route) -> Unit, today: LocalDat
 }
 
 /**
- * Transactions, newest first by day, each opening the edit sheet. A plain list for now: grouping
- * totals, search, filters, the detail screen and bulk edit arrive with thread 6.
+ * Transactions: grouped by day with what was spent each day, quick filters on top, search, and
+ * long press to change several at once. Each row opens its detail.
  */
 @Composable
 fun TransactionsScreen(
     onOpen: (Route) -> Unit,
-    recent: List<TxnSummary> = emptyList(),
-    onEdit: (Long) -> Unit = {},
+    data: TxnData? = null,
+    calendar: CalendarPrefs = CalendarPrefs(),
     today: LocalDate = LocalDate.now(),
 ) {
-    Column(Modifier.fillMaxSize()) {
-        TabTopBar("Transactions", actions = { SearchAction(onOpen) })
-        if (recent.isEmpty()) {
+    var filterText by rememberSaveable { mutableStateOf("") }
+    TxnBrowser(
+        data = data,
+        filter = TxnFilter.decode(filterText),
+        onFilterChange = { filterText = it.encode() },
+        calendar = calendar,
+        onOpenTxn = { onOpen(Route.TxnDetail(it)) },
+        today = today,
+        topBar = {
+            TabTopBar("Transactions", actions = {
+                SearchAction(onOpen)
+                IconButton(onClick = { onOpen(Route.Bin) }) { Icon(HkIcons.Bin, contentDescription = "Bin") }
+            })
+        },
+        whenEmpty = {
             EmptyState(
                 icon = HkIcons.List,
                 title = "No transactions yet",
                 body = "Everything you add shows up here, newest first, grouped by day.",
             )
-            return@Column
-        }
-        LazyColumn(
-            Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = FAB_CLEARANCE),
-        ) {
-            recent.groupBy { it.date }.forEach { (day, txns) ->
-                item(key = "day-$day") {
-                    SectionHeader(dateLabel(day, today), Modifier.padding(top = 14.dp, bottom = 4.dp))
-                }
-                items(txns, key = { it.id }) { t ->
-                    ListRow(
-                        title = t.headline,
-                        subtitle = listOf(kindWord(t.kind), if (t.title != null) t.what else t.via)
-                            .filter { it.isNotEmpty() }.joinToString(" · "),
-                        trailing = {
-                            AmountText(t.size, style = rowAmountStyle(), plusSign = t.kind == TxnKind.INCOME || t.kind == TxnKind.REFUND)
-                        },
-                        onClick = { onEdit(t.id) },
-                    )
-                }
-            }
-        }
-    }
-}
-
-/** A plain word for what a transaction was. */
-fun kindWord(kind: TxnKind): String = when (kind) {
-    TxnKind.SPEND -> "Spent"
-    TxnKind.INCOME -> "Received"
-    TxnKind.REFUND -> "Refund"
-    TxnKind.TRANSFER -> "Transfer"
-    TxnKind.REPAYMENT -> "Paid back"
-    TxnKind.OPENING -> "Opening balance"
-    TxnKind.ADJUSTMENT -> "Adjustment"
+        },
+    )
 }
 
 @Composable
@@ -182,6 +160,7 @@ fun MoreScreen(
             MenuSection("Your data") {
                 MenuRow(HkIcons.Backup, "Back up to a file", "Everything, settings too") { onOpen(Route.Later(LaterFeature.BACKUP)) }
                 MenuRow(HkIcons.Restore, "Restore from a file", "Brings back exactly what you had") { onOpen(Route.Later(LaterFeature.RESTORE)) }
+                MenuRow(HkIcons.Bin, "Bin", "Deleted transactions, kept for 30 days") { onOpen(Route.Bin) }
             }
             MenuSection("Settings") {
                 MenuRow(HkIcons.Appearance, "Appearance", "Dark, light or follow the phone") { onOpen(Route.Appearance) }

@@ -12,6 +12,11 @@ sealed interface EntryRequest {
         override val code get() = "edit:$txnId"
     }
 
+    /** A new transaction copied from this one, dated today. */
+    data class CopyOf(val txnId: Long) : EntryRequest {
+        override val code get() = "copy:$txnId"
+    }
+
     /** A new refund (or cashback) of this purchase. */
     data class RefundOf(val purchaseId: Long) : EntryRequest {
         override val code get() = "refund:$purchaseId"
@@ -25,6 +30,7 @@ sealed interface EntryRequest {
             return when (code.substringBefore(':')) {
                 "edit" -> Edit(id)
                 "refund" -> RefundOf(id)
+                "copy" -> CopyOf(id)
                 else -> null
             }
         }

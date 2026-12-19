@@ -6,6 +6,8 @@ import androidx.core.content.edit
 import com.hisaabkitaab.data.AppData
 import com.hisaabkitaab.entry.AppEntryData
 import com.hisaabkitaab.entry.EntryData
+import com.hisaabkitaab.txns.AppTxnData
+import com.hisaabkitaab.txns.TxnData
 import com.hisaabkitaab.settings.SettingsStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -21,6 +23,9 @@ import kotlinx.coroutines.sync.withLock
 class AppServices(val data: AppData, val settings: SettingsStore, val upkeep: DailyUpkeep) {
     /** What the add and edit sheet reads and saves, always from the database open now. */
     val entries: EntryData = AppEntryData({ data.db }, data.database, data.receipts)
+
+    /** What the Transactions list, search, detail and bin read and change. */
+    val txns: TxnData = AppTxnData({ data.db }, data.database)
 }
 
 /** Whether the app's data is open yet. */

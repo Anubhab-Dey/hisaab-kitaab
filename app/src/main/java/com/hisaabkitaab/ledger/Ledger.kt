@@ -381,6 +381,15 @@ class Ledger(private val db: AppDatabase, private val clock: Clock = Clock.syste
         ops.deleteTxns(listOf(txnId))
     }
 
+    /** Deletes binned transactions for good, all or nothing. */
+    suspend fun deleteForever(txnIds: Collection<Long>): Unit = db.withWriteTransaction {
+        forEach(txnIds) { id ->
+            val txn = dao.txn(id) ?: refuse(LedgerProblem.TxnNotFound(id))
+            if (txn.deletedAt == null) refuse(LedgerProblem.TxnNotInBin(id))
+            ops.deleteTxns(listOf(id))
+        }
+    }
+
     /**
      * Deletes for good every transaction that has been in the bin for [BIN_DAYS] days or more.
      * Run daily (scheduled by the app shell) and safe to run any number of times. Returns how

@@ -27,6 +27,10 @@ object HkIcons {
     val Close = icon("close", "M6 6l12 12M18 6L6 18")
     val Back = icon("back", "M19 12H5M11 18l-6-6 6-6")
     val ChevronRight = icon("chevron", "M9 6l6 6-6 6")
+    val Filter = icon("filter", "M4 6h16M7 12h10M10 18h4")
+    val Bin = icon("bin", "M4 7h16M10 11v6M14 11v6", "M6 7l1 13h10l1-13M9 7V4h6v3")
+    val Undo = icon("undo", "M9 14L4 9l5-5", "M4 9h11a5 5 0 0 1 0 10h-3")
+    val Copy = icon("copy", rect(8f, 8f, 13f, 13f, 2f), "M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3")
     val Check = icon("check", "M5 12l5 5L20 7")
     val Backspace = icon("backspace", "M22 5H9l-6 7 6 7h13z", "M17 9l-5 6M12 9l5 6")
     val Calendar = Plans

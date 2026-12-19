@@ -20,7 +20,6 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
@@ -31,8 +30,14 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import com.hisaabkitaab.entry.EntryData
 import com.hisaabkitaab.entry.EntryRequest
-import com.hisaabkitaab.entry.TxnSummary
-import kotlinx.coroutines.flow.flowOf
+import com.hisaabkitaab.txns.TxnData
+import com.hisaabkitaab.ui.txns.BinScreen
+import com.hisaabkitaab.ui.txns.DetailActions
+import com.hisaabkitaab.ui.txns.LocalMessenger
+import com.hisaabkitaab.ui.txns.Messenger
+import com.hisaabkitaab.ui.txns.SearchScreen
+import com.hisaabkitaab.ui.txns.TxnDetailScreen
+import androidx.compose.runtime.CompositionLocalProvider
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.Saver
@@ -85,6 +90,7 @@ fun AppShell(
     versionName: String,
     showDesignPreview: Boolean,
     entryData: EntryData? = null,
+    txnData: TxnData? = null,
 ) {
     var nav by rememberSaveable(stateSaver = navSaver) { mutableStateOf(NavState()) }
     // Why the add and edit sheet is open ("new", "edit:12"...), or null when it is closed.
@@ -92,8 +98,26 @@ fun AppShell(
     val screenStates = rememberSaveableStateHolder()
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
-    val recentFlow = remember(entryData) { entryData?.recentFlow() ?: flowOf(emptyList()) }
-    val recent by recentFlow.collectAsState(initial = emptyList())
+    // One message at a time: a newer one replaces what is showing. Undo runs the given action.
+    val messenger = remember(snackbar, scope) {
+        Messenger { message, undo ->
+            scope.launch {
+                snackbar.currentSnackbarData?.dismiss()
+                val result = snackbar.showSnackbar(
+                    message = message,
+                    actionLabel = if (undo != null) "Undo" else null,
+                    duration = if (undo != null) SnackbarDuration.Long else SnackbarDuration.Short,
+                )
+                if (result == SnackbarResult.ActionPerformed && undo != null) {
+                    try {
+                        undo()
+                    } catch (e: Exception) {
+                        snackbar.showSnackbar(e.message ?: "Could not undo")
+                    }
+                }
+            }
+        }
+    }
 
     fun go(next: NavState) {
         // Forget the saved state of screens that left every back stack.
@@ -152,6 +176,7 @@ fun AppShell(
             }
         },
     ) { padding ->
+        CompositionLocalProvider(LocalMessenger provides messenger) {
         Box(Modifier.fillMaxSize().padding(padding)) {
             val entryKey = nav.currentEntryKey()
             AnimatedContent(
@@ -169,11 +194,12 @@ fun AppShell(
                         onThemeChange = onThemeChange,
                         versionName = versionName,
                         showDesignPreview = showDesignPreview,
-                        recent = recent,
-                        onEdit = { id -> entryCode = EntryRequest.Edit(id).code },
+                        txnData = txnData,
+                        onEntry = { entryCode = it.code },
                     )
                 }
             }
+        }
         }
     }
 
@@ -186,20 +212,7 @@ fun AppShell(
                 data = entryData,
                 onSaved = { id, isNew ->
                     entryCode = null
-                    scope.launch {
-                        val result = snackbar.showSnackbar(
-                            message = if (isNew) "Saved" else "Changes saved",
-                            actionLabel = "Undo",
-                            duration = SnackbarDuration.Short,
-                        )
-                        if (result == SnackbarResult.ActionPerformed) {
-                            try {
-                                entryData?.undoLast(id)
-                            } catch (e: Exception) {
-                                snackbar.showSnackbar(e.message ?: "Could not undo")
-                            }
-                        }
-                    }
+                    messenger.show(if (isNew) "Saved" else "Changes saved") { entryData?.undoLast(id) }
                 },
             )
         }
@@ -215,19 +228,32 @@ private fun Screen(
     onThemeChange: (ThemeChoice) -> Unit,
     versionName: String,
     showDesignPreview: Boolean,
-    recent: List<TxnSummary>,
-    onEdit: (Long) -> Unit,
+    txnData: TxnData?,
+    onEntry: (EntryRequest) -> Unit,
 ) {
     when (route) {
         is Route.Root -> when (route.tab) {
             Tab.HOME -> HomeScreen(settings.calendar, onOpen)
-            Tab.TRANSACTIONS -> TransactionsScreen(onOpen, recent, onEdit)
+            Tab.TRANSACTIONS -> TransactionsScreen(onOpen, txnData, settings.calendar)
             Tab.PEOPLE -> PeopleScreen()
             Tab.MORE -> MoreScreen(onOpen, versionName, showDesignPreview)
         }
         Route.Appearance -> AppearanceScreen(settings.theme, onThemeChange, onBack)
         Route.DesignPreview -> DesignPreviewScreen(onBack)
         is Route.Later -> LaterScreen(route.feature, onBack)
+        Route.Search -> SearchScreen(txnData, settings.calendar, onBack, onOpenTxn = { onOpen(Route.TxnDetail(it)) })
+        Route.Bin -> BinScreen(txnData, onBack, onOpenTxn = { onOpen(Route.TxnDetail(it)) })
+        is Route.TxnDetail -> TxnDetailScreen(
+            txnId = route.txnId,
+            data = txnData,
+            onBack = onBack,
+            actions = DetailActions(
+                onEdit = { onEntry(EntryRequest.Edit(it)) },
+                onCopy = { onEntry(EntryRequest.CopyOf(it)) },
+                onRefund = { onEntry(EntryRequest.RefundOf(it)) },
+                onOpenTxn = { onOpen(Route.TxnDetail(it)) },
+            ),
+        )
     }
 }
 

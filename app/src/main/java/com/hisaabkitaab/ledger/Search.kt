@@ -13,6 +13,8 @@ import java.time.LocalDate
  *   amount ("1,200" or "450.50") also matches a transaction of that size or with a line of it.
  * - [bucketIds]: any line in one of these buckets. [includeSubcategories] widens categories to
  *   everything under them.
+ * - [alsoBucketSets]: more groups of buckets, each of which must also match the same way. A
+ *   filter of "paid from HDFC" and "on Food or Travel" is two groups: HDFC, and Food + Travel.
  * - [tagIds]: tagged on the transaction or on one of its lines.
  * - [withPersonIds]: listed as "with", or has a line in that person's bucket.
  * - [minAmount] / [maxAmount]: the transaction's size (money going in, which equals money going
@@ -34,6 +36,7 @@ data class SearchQuery(
     val unlocked: Boolean = false,
     val limit: Int = 200,
     val offset: Int = 0,
+    val alsoBucketSets: List<Set<Long>> = emptyList(),
 ) {
     init {
         require(limit in 1..10_000) { "Limit must be 1 to 10000" }
@@ -55,8 +58,12 @@ object SearchSql {
         "NOT EXISTS (SELECT 1 FROM line AS pl JOIN account AS pa ON pa.bucket_id = pl.bucket_id " +
             "WHERE pl.txn_id = t.id AND pa.is_private = 1)"
 
-    /** [bucketIds] must already include sub-categories when wanted. */
-    fun build(q: SearchQuery, bucketIds: Set<Long> = q.bucketIds): BoundSql {
+    /** [bucketIds] and [alsoBucketSets] must already include sub-categories when wanted. */
+    fun build(
+        q: SearchQuery,
+        bucketIds: Set<Long> = q.bucketIds,
+        alsoBucketSets: List<Set<Long>> = q.alsoBucketSets,
+    ): BoundSql {
         val where = mutableListOf<String>()
         val args = mutableListOf<Any>()
         val source = when {
@@ -72,9 +79,10 @@ object SearchSql {
             where += "t.kind IN (${marks(q.kinds.size)})"
             args.addAll(q.kinds.map { it.code }.sorted())
         }
-        if (bucketIds.isNotEmpty()) {
-            where += "EXISTS (SELECT 1 FROM line AS bl WHERE bl.txn_id = t.id AND bl.bucket_id IN (${marks(bucketIds.size)}))"
-            args.addAll(bucketIds.sorted())
+        for (set in listOf(bucketIds) + alsoBucketSets) {
+            if (set.isEmpty()) continue
+            where += "EXISTS (SELECT 1 FROM line AS bl WHERE bl.txn_id = t.id AND bl.bucket_id IN (${marks(set.size)}))"
+            args.addAll(set.sorted())
         }
         if (q.tagIds.isNotEmpty()) {
             val m = marks(q.tagIds.size)

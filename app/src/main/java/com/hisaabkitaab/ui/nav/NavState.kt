@@ -21,7 +21,6 @@ enum class LaterFeature(override val code: String, val title: String) : Coded {
     BACKUP("backup", "Back up to a file"),
     RESTORE("restore", "Restore from a file"),
     CALENDAR("calendar", "Your calendar and number style"),
-    SEARCH("search", "Search"),
     APP_LOCK("app_lock", "App lock"),
 }
 
@@ -42,12 +41,30 @@ sealed interface Route {
         override val key get() = "later:${feature.code}"
     }
 
+    /** Search everywhere: transactions, plus accounts, categories, people and tags by name. */
+    data object Search : Route {
+        override val key get() = "search"
+    }
+
+    /** One transaction: its parts, history and actions. */
+    data class TxnDetail(val txnId: Long) : Route {
+        override val key get() = "txn:$txnId"
+    }
+
+    /** Transactions moved to the bin in the last 30 days. */
+    data object Bin : Route {
+        override val key get() = "bin"
+    }
+
     companion object {
         fun fromKey(key: String): Route? {
             codeOf<Tab>(key)?.let { return Root(it) }
             return when {
                 key == Appearance.key -> Appearance
                 key == DesignPreview.key -> DesignPreview
+                key == Search.key -> Search
+                key == Bin.key -> Bin
+                key.startsWith("txn:") -> key.removePrefix("txn:").toLongOrNull()?.let(::TxnDetail)
                 key.startsWith("later:") -> codeOf<LaterFeature>(key.removePrefix("later:"))?.let(::Later)
                 else -> null
             }

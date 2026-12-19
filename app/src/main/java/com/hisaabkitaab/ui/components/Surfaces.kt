@@ -181,8 +181,9 @@ fun TabTopBar(title: String, actions: @Composable RowScope.() -> Unit = {}) {
 /** The top bar of a screen inside a tab: Back, then the title. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SubScreenTopBar(title: String, onBack: () -> Unit) {
+fun SubScreenTopBar(title: String, onBack: () -> Unit, actions: @Composable RowScope.() -> Unit = {}) {
     TopAppBar(
+        actions = actions,
         title = {
             Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
         },

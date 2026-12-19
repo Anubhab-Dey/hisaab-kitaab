@@ -18,6 +18,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.hisaabkitaab.data.db.AccountType
 import com.hisaabkitaab.data.db.TxnKind
 import com.hisaabkitaab.entry.AppEntryData
+import com.hisaabkitaab.txns.AppTxnData
 import com.hisaabkitaab.ledger.LedgerFixture
 import com.hisaabkitaab.ledger.LineDraft
 import com.hisaabkitaab.ledger.TxnDraft
@@ -53,7 +54,10 @@ class AddSheetTest {
 
     private fun show() = compose.setContent {
         HisaabKitaabTheme(dark = true, amountFormat = AppSettings().amountFormat) {
-            AppShell(settings = AppSettings(), onThemeChange = {}, versionName = "test", showDesignPreview = false, entryData = data)
+            AppShell(
+                settings = AppSettings(), onThemeChange = {}, versionName = "test", showDesignPreview = false,
+                entryData = data, txnData = AppTxnData({ f.db }, flowOf(f.db), f.clock),
+            )
         }
     }
 
@@ -173,6 +177,9 @@ class AddSheetTest {
         compose.onNodeWithText("Transactions").performClick()
         compose.waitUntil(5_000) { compose.onAllNodes(hasText("Chai")).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("Chai").performClick()
+        // A row opens the transaction's detail (thread 6); Edit there opens the sheet.
+        compose.waitUntil(5_000) { compose.onAllNodes(hasText("Edit")).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Edit").performClick()
         compose.waitUntil(5_000) { compose.onAllNodes(hasText("Edit transaction")).fetchSemanticsNodes().isNotEmpty() }
         compose.waitUntil(5_000) { compose.onAllNodes(hasContentDescription("Amount, 450")).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithContentDescription("Amount, 450").performClick()

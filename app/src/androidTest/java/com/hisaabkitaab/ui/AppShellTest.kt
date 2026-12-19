@@ -97,8 +97,18 @@ class AppShellTest {
 
     @Test fun laterScreensSayWhatIsComing() {
         show()
-        compose.onNodeWithContentDescription("Search").performClick()
+        // Search arrived in thread 6, so this checks a screen that is still to come.
+        tab("More").performClick()
+        compose.onNodeWithText("Accounts").performClick()
         compose.onNodeWithText("Arrives in an upcoming build").assertIsDisplayed()
+        pressBack()
+        compose.onNodeWithText("Quiet by default").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test fun searchOpensWithoutDataAndBackReturns() {
+        show()
+        compose.onNodeWithContentDescription("Search").performClick()
+        compose.onNodeWithText("Find any transaction").assertIsDisplayed()
         pressBack()
         compose.onNodeWithText("Hisaab Kitaab").assertIsDisplayed()
     }

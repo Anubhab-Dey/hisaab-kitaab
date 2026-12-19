@@ -29,12 +29,11 @@ class LedgerQueries(private val db: AppDatabase) {
     private val ops = db.operationsDao()
 
     suspend fun search(q: SearchQuery): List<SearchHit> {
-        val buckets = if (q.includeSubcategories && q.bucketIds.isNotEmpty()) {
-            withSubcategories(q.bucketIds, ops.allCategories())
-        } else {
-            q.bucketIds
-        }
-        val bound = SearchSql.build(q, buckets)
+        val widen = q.includeSubcategories && (q.bucketIds.isNotEmpty() || q.alsoBucketSets.any { it.isNotEmpty() })
+        val categories = if (widen) ops.allCategories() else emptyList()
+        val buckets = if (widen) withSubcategories(q.bucketIds, categories) else q.bucketIds
+        val also = if (widen) q.alsoBucketSets.map { withSubcategories(it, categories) } else q.alsoBucketSets
+        val bound = SearchSql.build(q, buckets, also)
         return db.useReaderConnection { connection ->
             connection.usePrepared(bound.sql) { st ->
                 bound.args.forEachIndexed { i, a ->

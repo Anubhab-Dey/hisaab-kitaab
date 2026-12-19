@@ -234,6 +234,8 @@ fun AddSheet(
                     val base = EntryForm(date = today).withMode(EntryMode.RECEIVED).withRefund(true)
                     form = withPurchase(base, data.purchase(request.purchaseId))
                 }
+                is EntryRequest.CopyOf -> form = data.copyOf(request.txnId, today)
+                    ?: EntryForm(date = today).also { problem = "This transaction cannot be copied here" }
                 EntryRequest.New -> form = EntryForm(date = today)
             }
         } catch (e: Exception) {

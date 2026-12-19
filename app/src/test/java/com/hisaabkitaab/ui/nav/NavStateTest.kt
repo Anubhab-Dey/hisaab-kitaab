@@ -34,7 +34,7 @@ class NavStateTest {
     }
 
     @Test fun pushingTheSameScreenTwiceDoesNotStack() {
-        val s = start.push(Route.Later(LaterFeature.SEARCH)).push(Route.Later(LaterFeature.SEARCH))
+        val s = start.push(Route.Search).push(Route.Search)
         assertEquals(2, s.stack.size)
     }
 
@@ -44,7 +44,7 @@ class NavStateTest {
 
     @Test fun survivesSavingAsText() {
         val s = start.selectTab(Tab.MORE).push(Route.Appearance).push(Route.Later(LaterFeature.BACKUP))
-            .selectTab(Tab.TRANSACTIONS).push(Route.Later(LaterFeature.SEARCH))
+            .selectTab(Tab.TRANSACTIONS).push(Route.Search).push(Route.TxnDetail(42))
         assertEquals(s, NavState.decode(s.encode()))
     }
 
@@ -59,7 +59,7 @@ class NavStateTest {
 
     @Test fun everyRouteKeyReadsBack() {
         val routes = Tab.entries.map { Route.Root(it) } + Route.Appearance + Route.DesignPreview +
-            LaterFeature.entries.map { Route.Later(it) }
+            LaterFeature.entries.map { Route.Later(it) } + Route.Search + Route.Bin + Route.TxnDetail(7)
         routes.forEach { assertEquals(it, Route.fromKey(it.key)) }
     }
 }
