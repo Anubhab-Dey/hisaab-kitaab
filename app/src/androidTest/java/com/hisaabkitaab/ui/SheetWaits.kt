@@ -3,6 +3,7 @@ package com.hisaabkitaab.ui
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.ComposeTestRule
+import androidx.compose.ui.test.performClick
 
 /**
  * Waits until the one node [matcher] finds has stopped moving: a bottom sheet that is still
@@ -25,4 +26,10 @@ fun ComposeTestRule.waitStill(matcher: SemanticsMatcher, timeoutMillis: Long = 5
     } catch (e: Throwable) {
         throw AssertionError("${matcher.description} did not settle: $seen", e)
     }
+}
+
+/** Taps the one node [matcher] finds once it has stopped moving (see [waitStill]). */
+fun ComposeTestRule.tapWhenStill(matcher: SemanticsMatcher) {
+    waitStill(matcher)
+    onNode(matcher).performClick()
 }

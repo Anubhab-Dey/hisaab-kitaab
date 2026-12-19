@@ -69,12 +69,14 @@ class AddSheetTest {
 
     /** Presses keys on the sheet's own keypad. */
     private fun type(vararg keys: String) = keys.forEach {
-        compose.onNode(hasContentDescription(it) and !hasAnyAncestor(hasTestTag("part-amount"))).performScrollTo().performClick()
+        val key = hasContentDescription(it) and !hasAnyAncestor(hasTestTag("part-amount"))
+        compose.onNode(key).performScrollTo()
+        compose.tapWhenStill(key)
     }
 
     private fun pick(name: String) {
         compose.waitUntil(5_000) { compose.onAllNodes(hasText(name) and hasAnyAncestor(hasTestTag("picker"))).fetchSemanticsNodes().isNotEmpty() }
-        inside("picker", hasText(name)).performClick()
+        compose.tapWhenStill(hasText(name) and hasAnyAncestor(hasTestTag("picker")))
     }
 
     private fun save() {
@@ -134,7 +136,7 @@ class AddSheetTest {
         pick("Shantanu")
         // Parts without an amount share the rest: card, Shopping, Shantanu. Type Shantanu's ₹2,000.
         compose.onAllNodes(hasText("share") and hasAnyAncestor(hasTestTag("parts")))[2].performScrollTo().performClick()
-        listOf("2", "0", "0", "0").forEach { inside("part-amount", hasContentDescription(it)).performClick() }
+        listOf("2", "0", "0", "0").forEach { compose.tapWhenStill(hasContentDescription(it) and hasAnyAncestor(hasTestTag("part-amount"))) }
         inside("part-amount", hasText("Done")).performClick()
         save()
         assertEquals(
@@ -170,8 +172,8 @@ class AddSheetTest {
         pick("SBI savings")
         compose.onNodeWithContentDescription("To, not chosen").performScrollTo().performClick()
         compose.onNodeWithText("Search or add").performTextInput("Paytm")
-        inside("picker", hasText("Add “Paytm” as a new account")).performClick()
-        compose.onNode(hasText("Wallet") and hasAnyAncestor(isDialog())).performClick()
+        compose.tapWhenStill(hasText("Add “Paytm” as a new account") and hasAnyAncestor(hasTestTag("picker")))
+        compose.tapWhenStill(hasText("Wallet") and hasAnyAncestor(isDialog()))
         compose.onNodeWithText("Add account").performClick()
         compose.waitUntil(5_000) { compose.onAllNodes(hasContentDescription("To, Paytm")).fetchSemanticsNodes().isNotEmpty() }
         save()
