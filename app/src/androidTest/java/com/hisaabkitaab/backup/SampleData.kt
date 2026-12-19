@@ -129,11 +129,16 @@ object SampleData {
             ),
         )
 
-        // The bin: some binned, one restored.
-        ids.shuffled(random).take(transactions / 15).forEach { tick(); ledger.moveToBin(it) }
-        val binned = ids.filter { dao.txn(it)!!.deletedAt != null }
+        // A receipt on a transaction that then goes to the bin (it keeps the receipt there).
         tick()
-        ledger.restore(binned.first())
+        val withReceipt = ids.last()
+        f.data.receipts.attach(withReceipt, f.addReceipt(fakePhoto(seed + 1), "binned.jpg").id)
+
+        // The bin: some binned (at least two), one of them restored.
+        val toBin = (ids.dropLast(1).shuffled(random).take(maxOf(1, transactions / 15)) + withReceipt).distinct()
+        toBin.forEach { tick(); ledger.moveToBin(it) }
+        tick()
+        ledger.restore(toBin.first())
 
         // Reconcile the bank account, a template, merges and an archive.
         tick()
@@ -161,7 +166,7 @@ object SampleData {
         )
 
         // Receipts: one photo on the purchase and the refund (stored once), a PDF on the dinner,
-        // a photo on a binned transaction, and the same photo added twice.
+        // and the same photo added twice.
         tick()
         val photo = f.addReceipt(fakePhoto(seed), "IMG_2041.jpg")
         f.data.receipts.attach(purchase, photo.id)
@@ -170,7 +175,5 @@ object SampleData {
         f.data.receipts.attach(dinner, pdf.id)
         val again = f.addReceipt(fakePhoto(seed), "copy of IMG_2041.jpg")
         check(again.id == photo.id)
-        val stillBinned = ids.first { dao.txn(it)!!.deletedAt != null }
-        f.data.receipts.attach(stillBinned, f.addReceipt(fakePhoto(seed + 1), "binned.jpg").id)
     }
 }
