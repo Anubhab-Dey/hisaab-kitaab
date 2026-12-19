@@ -67,6 +67,7 @@ class AppLockScreensTest {
         scope.cancel()
     }
 
+    /** Every screen here reads the database or the lock settings first, so wait for what is clicked next. */
     private fun waitFor(text: String) =
         compose.waitUntil(10_000) { compose.onAllNodes(hasText(text, substring = true)).fetchSemanticsNodes().isNotEmpty() }
 
@@ -122,6 +123,7 @@ class AppLockScreensTest {
                 CompositionLocalProvider(LocalLock provides lock) { AppLockScreen(onBack = {}) }
             }
         }
+        waitFor("Set a PIN") // the screen shows once the lock settings are read
         compose.onNodeWithText("Set a PIN").performClick()
         typePin("4821", done = "Next")
         waitFor("Type it again")
@@ -135,6 +137,8 @@ class AppLockScreensTest {
         showShell()
         openAccounts()
         assertTrue(compose.onAllNodes(hasText("Private savings")).fetchSemanticsNodes().isEmpty())
+        // The eye shows once the lock settings say a PIN is set.
+        compose.waitUntil(10_000) { compose.onAllNodes(hasContentDescription("Show private accounts")).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithContentDescription("Show private accounts").performClick()
         typePin("4821")
         waitFor("Private savings")
@@ -152,7 +156,8 @@ class AppLockScreensTest {
         // The pencil appears once the account page has read its data (API 35 run 50521332408 clicked before that).
         compose.waitUntil(10_000) { compose.onAllNodes(hasContentDescription("Edit account")).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithContentDescription("Edit account").performClick()
-        waitFor("Edit account")
+        // The form shows once the account is read, and the Private row knows a PIN is set once the lock settings are.
+        waitFor("Hidden from Home, lists and totals")
         compose.onNodeWithText("Private").performScrollTo().performClick()
         typePin("4821") // private accounts are hidden, so making one private asks first and shows them
         waitFor("Private accounts are showing")
