@@ -94,7 +94,16 @@ jobs:
           ram-size: 2048M
           emulator-boot-timeout: 600
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
-          script: ./gradlew --stacktrace connectedDebugAndroidTest
+          script: |
+            ./gradlew --stacktrace connectedDebugAndroidTest
+            bash .github/scripts/sample-backup.sh ${{ matrix.api-level }}
+
+      # A fresh sample backup from this build, for freezing into the test files at a release.
+      - uses: actions/upload-artifact@v5
+        if: success() && matrix.api-level == 35
+        with:
+          name: sample-backup
+          path: out/sample-backup/
 
       - uses: mikepenz/action-junit-report@v5
         if: always()

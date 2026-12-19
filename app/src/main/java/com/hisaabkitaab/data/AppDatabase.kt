@@ -25,6 +25,7 @@ import com.hisaabkitaab.data.db.LiveTxnAll
 import com.hisaabkitaab.data.db.MergeLog
 import com.hisaabkitaab.data.db.OperationsDao
 import com.hisaabkitaab.data.db.PersonDetail
+import com.hisaabkitaab.data.db.ReceiptsDao
 import com.hisaabkitaab.data.db.Reconciliation
 import com.hisaabkitaab.data.db.SchemaExtras
 import com.hisaabkitaab.data.db.Setting
@@ -49,7 +50,7 @@ import java.time.Clock
  * Room's "wipe and recreate" fallback: a failed upgrade stops and leaves the data untouched.
  */
 @Database(
-    version = 1,
+    version = AppDatabase.SCHEMA_VERSION,
     exportSchema = true,
     entities = [
         Bucket::class, AccountDetail::class, CategoryDetail::class, PersonDetail::class,
@@ -65,9 +66,13 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun ledgerDao(): LedgerDao
     abstract fun healthDao(): HealthDao
     abstract fun operationsDao(): OperationsDao
+    abstract fun receiptsDao(): ReceiptsDao
 
     companion object {
         const val FILE_NAME = "hisaab-kitaab.db"
+
+        /** The schema version this app writes. A backup with a higher one is refused. */
+        const val SCHEMA_VERSION = 1
 
         fun build(
             context: Context,

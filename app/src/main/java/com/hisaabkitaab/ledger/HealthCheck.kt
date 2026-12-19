@@ -1,6 +1,7 @@
 package com.hisaabkitaab.ledger
 
 import androidx.room3.useReaderConnection
+import com.hisaabkitaab.backup.Sha256
 import com.hisaabkitaab.data.AppDatabase
 import com.hisaabkitaab.data.db.AccountType
 import com.hisaabkitaab.data.db.BucketKind
@@ -10,6 +11,7 @@ import com.hisaabkitaab.data.db.MergeKind
 import com.hisaabkitaab.data.db.SystemRole
 import com.hisaabkitaab.data.db.TxnKind
 import com.hisaabkitaab.data.db.TxnLinkKind
+import java.io.File
 
 /** One broken rule, with the rows that break it. */
 data class HealthProblem(val rule: String, val detail: String)
@@ -27,8 +29,11 @@ data class HealthReport(val problems: List<HealthProblem>) {
  *
  * Thread 1 covers the ledger core. Later threads add their rules here (receipt files in
  * thread 3, settlements in phase 2), never removing one.
+ *
+ * Given [receiptsDir], it also checks that every receipt row has its file (of the right size)
+ * and every file in the folder has a row. Without it, receipt files are not looked at.
  */
-class HealthCheck(private val db: AppDatabase) {
+class HealthCheck(private val db: AppDatabase, private val receiptsDir: File? = null) {
     private val dao = db.healthDao()
 
     suspend fun run(): HealthReport {
@@ -61,6 +66,19 @@ class HealthCheck(private val db: AppDatabase) {
         flag("Unknown edit-history actions", unknown<RevisionAction>(dao.revisionActions()))
         flag("Refund links that do not start at one refund", dao.badRefundLinks())
         flag("Reconciliations whose adjustment is for another account", dao.badReconciliations())
+
+        val attachments = dao.attachments()
+        flag("Receipts with a malformed hash", attachments.filter { !Sha256.isValid(it.sha256) }.map { it.id })
+        if (receiptsDir != null) {
+            val files = receiptsDir.listFiles()?.associateBy { it.name }.orEmpty()
+            flag("Receipts whose file is missing", attachments.filter { files[it.sha256]?.isFile != true }.map { it.id })
+            flag(
+                "Receipts whose file has the wrong size",
+                attachments.filter { a -> files[a.sha256]?.let { it.isFile && it.length() != a.size } == true }.map { it.id },
+            )
+            val known = attachments.map { it.sha256 }.toSet()
+            flag("Receipt files with no receipt row", files.keys.filter { it !in known }.sorted())
+        }
 
         flag("Broken references (PRAGMA foreign_key_check)", pragmaRows("PRAGMA foreign_key_check"))
         val integrity = pragmaRows("PRAGMA integrity_check")

@@ -244,4 +244,7 @@ interface HealthDao {
         """,
     )
     suspend fun badReconciliations(): List<Long>
+
+    @Query("SELECT * FROM attachment ORDER BY id")
+    suspend fun attachments(): List<Attachment>
 }
