@@ -70,6 +70,35 @@ sealed interface LedgerProblem {
     data class KindMismatch(val kind: TxnKind, val reason: String) : LedgerProblem {
         override val message get() = "Not a valid ${kind.code}: $reason"
     }
+
+    // --- Added in thread 2 (money operations) ---------------------------------------------
+
+    data class TxnNotInBin(val txnId: Long) : LedgerProblem {
+        override val message get() = "Transaction $txnId is not in the bin"
+    }
+
+    data class NothingToUndo(val txnId: Long) : LedgerProblem {
+        override val message get() = "Transaction $txnId has nothing left to undo"
+    }
+
+    data class ChangedSince(val txnId: Long) : LedgerProblem {
+        override val message get() =
+            "Transaction $txnId was changed by something else (a merge or split) since its last edit, so that edit cannot be undone"
+    }
+
+    data class RefundTooLarge(val purchaseId: Long, val categoryId: Long, val overBy: Long) : LedgerProblem {
+        override val message get() =
+            "Refunds of transaction $purchaseId return $overBy paise more to category $categoryId than was spent there"
+    }
+
+    data class RefundCategoryNotOnPurchase(val purchaseId: Long, val categoryId: Long) : LedgerProblem {
+        override val message get() = "Category $categoryId is not part of purchase $purchaseId, so it cannot be refunded"
+    }
+
+    /** A problem with one transaction of a bulk change. */
+    data class ForTxn(val txnId: Long, val problem: LedgerProblem) : LedgerProblem {
+        override val message get() = "Transaction $txnId: ${problem.message}"
+    }
 }
 
 class LedgerException(val problems: List<LedgerProblem>) :

@@ -99,6 +99,8 @@ dependencies {
     // by the app would win in the test APK and crash it (AbstractMethodError). Pin one version.
     implementation(platform(libs.kotlinx.serialization.bom))
     androidTestImplementation(platform(libs.kotlinx.serialization.bom))
+    // JSON for edit-history snapshots and merge logs (tree API only, no compiler plugin).
+    implementation(libs.kotlinx.serialization.json)
 
     implementation(libs.room3.runtime)
     implementation(libs.sqlite.bundled)

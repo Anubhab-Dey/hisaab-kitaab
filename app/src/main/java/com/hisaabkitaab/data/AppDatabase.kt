@@ -23,6 +23,7 @@ import com.hisaabkitaab.data.db.LiveLineAll
 import com.hisaabkitaab.data.db.LiveTxn
 import com.hisaabkitaab.data.db.LiveTxnAll
 import com.hisaabkitaab.data.db.MergeLog
+import com.hisaabkitaab.data.db.OperationsDao
 import com.hisaabkitaab.data.db.PersonDetail
 import com.hisaabkitaab.data.db.Reconciliation
 import com.hisaabkitaab.data.db.SchemaExtras
@@ -63,6 +64,7 @@ import java.time.Clock
 abstract class AppDatabase : RoomDatabase() {
     abstract fun ledgerDao(): LedgerDao
     abstract fun healthDao(): HealthDao
+    abstract fun operationsDao(): OperationsDao
 
     companion object {
         const val FILE_NAME = "hisaab-kitaab.db"

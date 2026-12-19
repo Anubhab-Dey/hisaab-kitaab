@@ -58,6 +58,9 @@ class HealthCheck(private val db: AppDatabase) {
         flag("Unknown transaction kinds", unknown<TxnKind>(dao.txnKinds() + dao.templateKinds()))
         flag("Unknown link kinds", unknown<TxnLinkKind>(dao.txnLinkKinds()))
         flag("Unknown merge kinds", unknown<MergeKind>(dao.mergeKinds()))
+        flag("Unknown edit-history actions", unknown<RevisionAction>(dao.revisionActions()))
+        flag("Refund links that do not start at one refund", dao.badRefundLinks())
+        flag("Reconciliations whose adjustment is for another account", dao.badReconciliations())
 
         flag("Broken references (PRAGMA foreign_key_check)", pragmaRows("PRAGMA foreign_key_check"))
         val integrity = pragmaRows("PRAGMA integrity_check")

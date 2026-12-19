@@ -218,4 +218,30 @@ interface HealthDao {
 
     @Query("SELECT DISTINCT kind FROM template")
     suspend fun templateKinds(): List<String>
+
+    // --- Added in thread 2 ----------------------------------------------------------------
+
+    @Query("SELECT DISTINCT action FROM txn_revision")
+    suspend fun revisionActions(): List<String>
+
+    /** refund_of links that start at something other than a refund, or a refund linked twice. */
+    @Query(
+        """
+        SELECT k.from_txn_id FROM txn_link AS k JOIN txn AS t ON t.id = k.from_txn_id
+        WHERE k.kind = 'refund_of'
+        GROUP BY k.from_txn_id
+        HAVING COUNT(*) > 1 OR MAX(t.kind <> 'refund')
+        """,
+    )
+    suspend fun badRefundLinks(): List<Long>
+
+    /** Reconciliations whose adjustment is not an adjustment of the same account. */
+    @Query(
+        """
+        SELECT r.id FROM reconciliation AS r JOIN txn AS t ON t.id = r.adjust_txn_id
+        WHERE t.kind <> 'adjustment'
+           OR NOT EXISTS (SELECT 1 FROM line AS l WHERE l.txn_id = t.id AND l.bucket_id = r.account_id)
+        """,
+    )
+    suspend fun badReconciliations(): List<Long>
 }
