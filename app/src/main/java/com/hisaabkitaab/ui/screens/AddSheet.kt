@@ -75,6 +75,7 @@ import com.hisaabkitaab.entry.EntryFormCodec
 import com.hisaabkitaab.entry.EntryMessages
 import com.hisaabkitaab.entry.EntryMode
 import com.hisaabkitaab.entry.EntryRequest
+import com.hisaabkitaab.entry.FormProblem
 import com.hisaabkitaab.entry.Part
 import com.hisaabkitaab.entry.PurchaseFacts
 import com.hisaabkitaab.entry.Side
@@ -303,6 +304,8 @@ fun AddSheet(
         when (val r = f.toDraft()) {
             is DraftResult.NotReady -> {
                 problem = r.problems.first().message(f.mode, f.refund) { money.format(it) }
+                // A missing amount is fixed on the keypad, so keep it in view.
+                keypadOpen = r.problems.first() == FormProblem.NoAmount
                 return
             }
             is DraftResult.Ready -> Unit
