@@ -5,10 +5,13 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -23,7 +26,9 @@ import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import com.hisaabkitaab.settings.AppSettings
@@ -107,13 +112,23 @@ fun AppShell(
         },
         floatingActionButton = {
             if (nav.atTabRoot && nav.tab in TABS_WITH_ADD) {
-                ExtendedFloatingActionButton(
+                // A plain FAB with our own row, so "Add" is part of the button's merged label.
+                // (M3's extended FAB left its label out of the merged node on both test phones.)
+                FloatingActionButton(
                     onClick = { adding = true },
-                    icon = { Icon(HkIcons.Add, contentDescription = null) },
-                    text = { Text("Add", fontWeight = FontWeight.Bold) },
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary,
-                )
+                    modifier = Modifier.heightIn(min = 56.dp),
+                ) {
+                    Row(
+                        Modifier.padding(start = 16.dp, end = 20.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Icon(HkIcons.Add, contentDescription = null)
+                        Text("Add", fontWeight = FontWeight.Bold)
+                    }
+                }
             }
         },
     ) { padding ->
