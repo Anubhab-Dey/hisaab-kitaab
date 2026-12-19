@@ -44,7 +44,7 @@ class AppManageDataTest {
         f.ledger.create(TxnDraft(TxnKind.SPEND, LocalDate.of(2026, 12, day), lines))
     }
 
-    @Test fun accountsShowBalancesAndLeaveOutPrivateOnes() = runBlocking {
+    @Test fun accountsShowBalancesAndLeaveOutPrivateOnes() = runBlocking<Unit> {
         data.saveAccount(AccountSave(f.bank, "SBI savings", AccountType.BANK, opening = OpeningChange(10000_00, LocalDate.of(2026, 12, 1))))
         spend(f.bank, f.food, 300_00, 5)
         spend(f.card, f.shopping, 2000_00, 6)
@@ -56,7 +56,7 @@ class AppManageDataTest {
         assertEquals(7700_00L, o.netWorth)
     }
 
-    @Test fun anAccountPageHasItsHistoryNewestFirstWithRunningBalance() = runBlocking {
+    @Test fun anAccountPageHasItsHistoryNewestFirstWithRunningBalance() = runBlocking<Unit> {
         data.saveAccount(AccountSave(f.cash, "Cash", AccountType.CASH, opening = OpeningChange(1000_00, LocalDate.of(2026, 12, 1))))
         spend(f.cash, f.food, 100_00, 3)
         spend(f.cash, f.food, 50_00, 4)
@@ -70,7 +70,7 @@ class AppManageDataTest {
         assertNull(data.account(f.secret, 10).first()) // private until app lock
     }
 
-    @Test fun checkingTheBalanceAddsAnAdjustmentOnlyWhenItDiffers() = runBlocking {
+    @Test fun checkingTheBalanceAddsAnAdjustmentOnlyWhenItDiffers() = runBlocking<Unit> {
         spend(f.cash, f.food, 100_00, 3)
         assertEquals(-100_00L, data.balanceAsOf(f.cash, today))
         val r = data.reconcile(f.cash, today, 400_00)
@@ -81,7 +81,7 @@ class AppManageDataTest {
         assertNull(data.reconcile(f.cash, today, 400_00).adjustTxnId)
     }
 
-    @Test fun peopleShowWhatIsBetweenYou() = runBlocking {
+    @Test fun peopleShowWhatIsBetweenYou() = runBlocking<Unit> {
         spend(f.card, f.shopping, 3000_00, 14, friend = f.shantanu, share = 1200_00)
         val o = data.people().first()
         assertEquals(listOf("Shantanu", "Kaushik"), o.people.map { it.name })
@@ -92,7 +92,7 @@ class AppManageDataTest {
         assertTrue(data.person(f.kaushik, 10).first()!!.canDelete)
     }
 
-    @Test fun categoriesShowThisMonthRolledUpAndTags() = runBlocking {
+    @Test fun categoriesShowThisMonthRolledUpAndTags() = runBlocking<Unit> {
         val cab = f.transport
         spend(f.cash, cab, 250_00, 10)
         f.ledger.createTag("Goa")
@@ -107,7 +107,7 @@ class AppManageDataTest {
         assertEquals(CategoryDirection.SPENDING, page.direction)
     }
 
-    @Test fun splittingACategoryMovesTheChosenLinesAndUndoPutsThemBack() = runBlocking {
+    @Test fun splittingACategoryMovesTheChosenLinesAndUndoPutsThemBack() = runBlocking<Unit> {
         spend(f.cash, f.food, 100_00, 3)
         spend(f.cash, f.food, 200_00, 4)
         val groceries = data.createCategory("Groceries", CategoryDirection.SPENDING, f.food, "groceries", null)
@@ -120,7 +120,7 @@ class AppManageDataTest {
         assertEquals(2, data.categoryLines(f.food).first().size)
     }
 
-    @Test fun mergingPeopleMovesTheMoneyAndCanBeUndone() = runBlocking {
+    @Test fun mergingPeopleMovesTheMoneyAndCanBeUndone() = runBlocking<Unit> {
         spend(f.card, f.shopping, 1000_00, 14, friend = f.kaushik, share = 500_00)
         val log = data.merge(f.kaushik, f.shantanu)
         val after = data.people().first()
@@ -130,7 +130,7 @@ class AppManageDataTest {
         assertEquals(500_00L, data.people().first().people.first { it.id == f.kaushik }.balance)
     }
 
-    @Test fun aTagsTransactionsCanBeMovedToAnotherTag() = runBlocking {
+    @Test fun aTagsTransactionsCanBeMovedToAnotherTag() = runBlocking<Unit> {
         val goa = f.ledger.createTag("Goa")
         val work = f.ledger.createTag("Work")
         val id = f.ledger.create(TxnDraft(TxnKind.SPEND, today, listOf(LineDraft(f.cash, -50_00), LineDraft(f.food, 50_00)), tagIds = setOf(goa)))

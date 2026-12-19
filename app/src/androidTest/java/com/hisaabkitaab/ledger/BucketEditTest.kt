@@ -24,7 +24,7 @@ class BucketEditTest {
 
     private suspend fun balance(id: Long) = LedgerQueries(f.db).balances(unlocked = true)[id] ?: 0L
 
-    @Test fun aNewAccountAndItsOpeningBalanceSaveTogether() = runBlocking {
+    @Test fun aNewAccountAndItsOpeningBalanceSaveTogether() = runBlocking<Unit> {
         val id = f.ledger.saveAccount(AccountSave(name = " Axis ", type = AccountType.BANK, last4 = "1234", opening = OpeningChange(5000_00, dec1)))
         assertEquals("Axis", f.dao.bucket(id)!!.name)
         assertEquals("1234", f.dao.account(id)!!.last4)
@@ -33,7 +33,7 @@ class BucketEditTest {
         HealthCheck(f.db).run().let { assertTrue(it.toString(), it.isHealthy) }
     }
 
-    @Test fun aRefusedOpeningLeavesNoAccountBehind() = runBlocking {
+    @Test fun aRefusedOpeningLeavesNoAccountBehind() = runBlocking<Unit> {
         val before = f.count("bucket")
         assertFailsWith<LedgerException> {
             f.ledger.saveAccount(AccountSave(name = "Bad", type = AccountType.CARD, last4 = "12a4"))
@@ -41,7 +41,7 @@ class BucketEditTest {
         assertEquals(before, f.count("bucket"))
     }
 
-    @Test fun editingAnAccountKeepsEveryLineAndItsPrivacy() = runBlocking {
+    @Test fun editingAnAccountKeepsEveryLineAndItsPrivacy() = runBlocking<Unit> {
         f.ledger.create(f.draft(TxnKind.SPEND, f.card to -300_00, f.food to 300_00))
         val lines = f.count("line")
         f.ledger.saveAccount(AccountSave(f.card, "HDFC Regalia", AccountType.CARD, inNetWorth = false, last4 = "9999", note = " main card "))
@@ -56,7 +56,7 @@ class BucketEditTest {
         assertTrue(f.dao.account(f.secret)!!.isPrivate)
     }
 
-    @Test fun theOpeningBalanceChangesInPlaceAndZeroRemovesIt() = runBlocking {
+    @Test fun theOpeningBalanceChangesInPlaceAndZeroRemovesIt() = runBlocking<Unit> {
         f.ledger.saveAccount(AccountSave(f.bank, "SBI savings", AccountType.BANK, opening = OpeningChange(1000_00, dec1)))
         f.ledger.saveAccount(AccountSave(f.bank, "SBI savings", AccountType.BANK, opening = OpeningChange(1500_00, dec1.plusDays(2))))
         assertEquals(1500_00L, balance(f.bank))
@@ -65,7 +65,7 @@ class BucketEditTest {
         assertEquals(0L, balance(f.bank))
     }
 
-    @Test fun aPersonSavesWithWhatWasOwedBeforeTheApp() = runBlocking {
+    @Test fun aPersonSavesWithWhatWasOwedBeforeTheApp() = runBlocking<Unit> {
         val id = f.ledger.savePerson(PersonSave(name = "Riya", note = "school", opening = OpeningChange(-200_00, dec1)))
         assertEquals(-200_00L, balance(id))
         f.ledger.savePerson(PersonSave(id, "Riya S", null))
@@ -75,7 +75,7 @@ class BucketEditTest {
         assertFailsWith<LedgerException> { f.ledger.saveAccount(AccountSave(f.kaushik, "Not an account", AccountType.CASH)) }
     }
 
-    @Test fun aCategoryGetsANameIconAndColourButKeepsItsPlace() = runBlocking {
+    @Test fun aCategoryGetsANameIconAndColourButKeepsItsPlace() = runBlocking<Unit> {
         f.ledger.updateCategory(f.transport, "Cabs", "transport", "sky")
         val c = f.dao.category(f.transport)!!
         assertEquals("Cabs", f.dao.bucket(f.transport)!!.name)
@@ -88,7 +88,7 @@ class BucketEditTest {
         assertFailsWith<LedgerException> { f.ledger.updateCategory(f.food, "  ", null, null) }
     }
 
-    @Test fun tagNamesStayUnique() = runBlocking {
+    @Test fun tagNamesStayUnique() = runBlocking<Unit> {
         val trip = f.ledger.createTag("Goa trip")
         val work = f.ledger.createTag("Work")
         f.ledger.renameTag(trip, "Goa 2026")

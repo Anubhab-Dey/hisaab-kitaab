@@ -58,8 +58,10 @@ class ManageScreensTest {
     private fun waitGone(text: String) =
         compose.waitUntil(5_000) { compose.onAllNodes(hasText(text, substring = true)).fetchSemanticsNodes().isEmpty() }
 
-    private fun keys(vararg spoken: String) = spoken.forEach {
-        compose.onNodeWithContentDescription(it).performScrollTo().performClick()
+    /** Presses calculator keys. The reconcile sheet scrolls; the amount sheet does not. */
+    private fun keys(vararg spoken: String, scroll: Boolean = true) = spoken.forEach {
+        val key = compose.onNodeWithContentDescription(it)
+        (if (scroll) key.performScrollTo() else key).performClick()
     }
 
     private fun openMore(row: String) {
@@ -75,7 +77,7 @@ class ManageScreensTest {
         waitFor("New account")
         compose.onAllNodes(hasSetTextAction()).onFirst().performTextInput("Axis")
         compose.onNodeWithContentDescription("Opening amount, none").performScrollTo().performClick()
-        keys("5", "0", "0")
+        keys("5", "0", "0", scroll = false)
         compose.onNodeWithText("Done").performClick()
         compose.onNodeWithText("Add account").performScrollTo().performClick()
         waitFor("Added Axis")
