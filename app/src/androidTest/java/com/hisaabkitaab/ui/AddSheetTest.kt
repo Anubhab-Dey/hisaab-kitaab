@@ -79,7 +79,18 @@ class AddSheetTest {
 
     private fun save() {
         compose.onNodeWithText("Save").performClick()
-        compose.waitUntil(10_000) { compose.onAllNodes(hasText("New transaction") or hasText("Edit transaction")).fetchSemanticsNodes().isEmpty() }
+        try {
+            compose.waitUntil(10_000) { compose.onAllNodes(hasText("New transaction") or hasText("Edit transaction")).fetchSemanticsNodes().isEmpty() }
+        } catch (e: Throwable) {
+            // Say what the sheet showed, so a failure on a slow emulator can be read from the report.
+            val shown = compose.onAllNodes(SemanticsMatcher("anything") { true }, useUnmergedTree = true).fetchSemanticsNodes()
+                .mapNotNull { n ->
+                    val t = n.config.getOrElseNullable(androidx.compose.ui.semantics.SemanticsProperties.Text) { null }?.joinToString { it.text }
+                    val d = n.config.getOrElseNullable(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription) { null }?.joinToString()
+                    listOfNotNull(t, d).joinToString(" / ").ifBlank { null }
+                }
+            throw AssertionError("The sheet stayed open after Save. On screen: $shown", e)
+        }
     }
 
     private fun lines(txnId: Long) = runBlocking { f.ledger.draftOf(txnId).lines.map { it.bucketId to it.amount } }
@@ -123,7 +134,6 @@ class AddSheetTest {
         pick("Shantanu")
         // Parts without an amount share the rest: card, Shopping, Shantanu. Type Shantanu's ₹2,000.
         compose.onAllNodes(hasText("share") and hasAnyAncestor(hasTestTag("parts")))[2].performScrollTo().performClick()
-        compose.waitStill(hasContentDescription("2") and hasAnyAncestor(hasTestTag("part-amount")))
         listOf("2", "0", "0", "0").forEach { inside("part-amount", hasContentDescription(it)).performClick() }
         inside("part-amount", hasText("Done")).performClick()
         save()
