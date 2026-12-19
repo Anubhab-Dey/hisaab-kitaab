@@ -86,7 +86,8 @@ class AppShellTest {
     @Test fun appearanceSavesTheChoiceAndBackLeavesTheScreen() {
         show()
         tab("More").performClick()
-        compose.onNodeWithText("Appearance").performClick()
+        // Scrolled to first: the Bin row (thread 6) can push it below the bottom bar on some phones.
+        compose.onNodeWithText("Appearance").performScrollTo().performClick()
         compose.onNodeWithText("Dark").assertIsSelected()
         compose.onNodeWithText("Light").performClick()
         compose.onNodeWithText("Light").assertIsSelected()

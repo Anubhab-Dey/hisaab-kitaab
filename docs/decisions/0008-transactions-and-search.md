@@ -2,7 +2,7 @@
 
 Phase 1, thread 6. Builds the Transactions tab (grouped by day, filters), search everywhere, the
 transaction detail screen with its edit history, bulk edit, and the bin screen. Schema unchanged
-(v1, `1.json` untouched). Three earlier tests changed, each listed below with its reason.
+(v1, `1.json` untouched). Four earlier tests changed, each listed below with its reason.
 
 ## Changed behaviour
 
@@ -16,6 +16,10 @@ transaction detail screen with its edit history, bulk edit, and the bin screen. 
   now opens Accounts (still to come) instead of Search; a new test covers search opening.
   `NavStateTest` used the search placeholder as its example route; it now uses `Route.Search`
   and `Route.TxnDetail`, and checks the new routes read back from their keys.
+- **More has a Bin row** under "Your data". It moves Appearance down, below the bottom bar on
+  the Android 15 test phone, so `AppShellTest.appearanceSavesTheChoiceAndBackLeavesTheScreen`
+  now scrolls to Appearance before tapping it, as the large-text test already did. Tapping a
+  row hidden under the bar was luck before; the row belongs with the user's data.
 - **`SearchQuery` gained `alsoBucketSets`** (default empty, so every earlier search is the same).
   A filter of "from HDFC" and "on Food" must match both; one `bucketIds` set could only match
   either. Each set is widened to sub-categories like `bucketIds`.

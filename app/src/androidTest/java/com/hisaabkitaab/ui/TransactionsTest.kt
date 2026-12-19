@@ -152,7 +152,7 @@ class TransactionsTest {
         openTransactions()
         compose.onNodeWithContentDescription("Bin").performClick()
         waitFor("Chai")
-        compose.onNodeWithText("goes for good", substring = true).assertExists()
+        compose.onNodeWithText("· goes for good", substring = true).assertExists()
         compose.onNodeWithText("Chai").performClick()
         waitFor("In the bin")
         compose.onNodeWithText("Bring back").performScrollTo().performClick()
