@@ -324,6 +324,15 @@ data class Setting(
     val value: String,
 )
 
+/**
+ * Whether private accounts are showing right now. Empty (the default, and what every open of the
+ * database resets it to) means hidden; one row means shown. The live views read it, so showing
+ * or hiding changes every list and total at once and no screen can forget it. It is session
+ * state, not a setting: SchemaExtras empties it each time the database opens. See decision 0012.
+ */
+@Entity(tableName = "private_shown")
+data class PrivateShown(@PrimaryKey val id: Int = 1)
+
 /** The Home layout, so it comes back with a backup. */
 @Entity(tableName = "home_card")
 data class HomeCard(

@@ -112,7 +112,7 @@ class AppTxnDataTest {
         assertEquals(mall, data.detail(refund).first()!!.refundOf!!.id)
         assertNull(data.detail(999).first())
         val private = spend(today, f.secret to -1, f.food to 1)
-        assertNull(data.detail(private).first()) // hidden until app lock arrives (thread 9)
+        assertNull(data.detail(private).first()) // hidden until private accounts are shown (thread 9)
     }
 
     @Test fun bulkEditThenUndoPutsEverythingBack() = runBlocking {

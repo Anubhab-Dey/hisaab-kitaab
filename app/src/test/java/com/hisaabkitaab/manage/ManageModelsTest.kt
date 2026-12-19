@@ -46,6 +46,7 @@ class ManageModelsTest {
     @Test fun accountSubtitleNamesTypeDigitsAndNetWorth() {
         assertEquals("Card · ••4242", AccountItem(1, "HDFC", AccountType.CARD, last4 = "4242").subtitle)
         assertEquals("Deposit · not in net worth", AccountItem(1, "FD", AccountType.DEPOSIT, inNetWorth = false).subtitle)
+        assertEquals("Bank · private", AccountItem(1, "Locker", AccountType.BANK, isPrivate = true).subtitle)
     }
 
     @Test fun cardsAndLoansStartAsOwedAndHaveTheirOwnIcons() {

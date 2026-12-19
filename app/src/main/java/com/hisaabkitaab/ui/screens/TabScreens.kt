@@ -31,7 +31,6 @@ import com.hisaabkitaab.ui.components.MenuRow
 import com.hisaabkitaab.ui.components.SectionHeader
 import com.hisaabkitaab.ui.components.TabTopBar
 import com.hisaabkitaab.ui.icons.HkIcons
-import com.hisaabkitaab.ui.nav.LaterFeature
 import com.hisaabkitaab.ui.nav.Route
 import java.time.LocalDate
 
@@ -107,7 +106,7 @@ fun MoreScreen(
                 MenuRow(HkIcons.Calendar, "Your calendar and number style", "Week, month and year start; 1,00,000 or 100,000") {
                     onOpen(Route.CalendarSettings)
                 }
-                MenuRow(HkIcons.Lock, "App lock", "PIN or fingerprint") { onOpen(Route.Later(LaterFeature.APP_LOCK)) }
+                MenuRow(HkIcons.Lock, "App lock", "PIN, fingerprint and private accounts") { onOpen(Route.AppLock) }
                 if (showDesignPreview) {
                     MenuRow(HkIcons.Palette, "Design preview", "Every shared piece, for checking the look") { onOpen(Route.DesignPreview) }
                 }

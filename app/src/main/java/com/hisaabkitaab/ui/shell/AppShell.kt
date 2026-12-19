@@ -7,6 +7,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxSize
@@ -68,7 +69,8 @@ import com.hisaabkitaab.ui.care.RestoreScreen
 import com.hisaabkitaab.ui.home.HomeEditScreen
 import com.hisaabkitaab.ui.home.HomeScreen
 import com.hisaabkitaab.ui.screens.CalendarSettingsScreen
-import com.hisaabkitaab.ui.screens.LaterScreen
+import com.hisaabkitaab.ui.lock.AppLockScreen
+import com.hisaabkitaab.ui.lock.PrivateShownBar
 import com.hisaabkitaab.ui.screens.MoreScreen
 import com.hisaabkitaab.manage.ManageData
 import com.hisaabkitaab.ui.manage.AccountEditScreen
@@ -202,7 +204,9 @@ fun AppShell(
         },
     ) { padding ->
         CompositionLocalProvider(LocalMessenger provides messenger) {
-        Box(Modifier.fillMaxSize().padding(padding)) {
+        Column(Modifier.fillMaxSize().padding(padding)) {
+        PrivateShownBar()
+        Box(Modifier.fillMaxSize()) {
             val entryKey = nav.currentEntryKey()
             AnimatedContent(
                 targetState = entryKey to nav.current,
@@ -236,6 +240,7 @@ fun AppShell(
                     )
                 }
             }
+        }
         }
         }
     }
@@ -290,7 +295,7 @@ private fun Screen(
         Route.Backup -> BackupScreen(dataCare, onBack)
         Route.Restore -> RestoreScreen(dataCare, onBack, onReplaced = onDataReplaced)
         Route.DeleteEverything -> DeleteEverythingScreen(dataCare, onBack, onOpen, onDeleted = onDeletedEverything)
-        is Route.Later -> LaterScreen(route.feature, onBack)
+        Route.AppLock -> AppLockScreen(onBack)
         Route.Search -> SearchScreen(txnData, settings.calendar, onBack, onOpenTxn = { onOpen(Route.TxnDetail(it)) })
         Route.Bin -> BinScreen(txnData, onBack, onOpenTxn = { onOpen(Route.TxnDetail(it)) })
         Route.Accounts -> AccountsScreen(manageData, onBack, onOpen)

@@ -65,6 +65,7 @@ import com.hisaabkitaab.ui.components.SubScreenTopBar
 import com.hisaabkitaab.ui.components.TabTopBar
 import com.hisaabkitaab.ui.components.rowAmountStyle
 import com.hisaabkitaab.ui.icons.HkIcons
+import com.hisaabkitaab.ui.lock.PrivateToggleButton
 import com.hisaabkitaab.ui.manage.AccountTile
 import com.hisaabkitaab.ui.manage.toneOf
 import com.hisaabkitaab.ui.nav.Route
@@ -98,6 +99,7 @@ fun HomeScreen(
     val overview = flow?.collectAsState(initial = null)?.value
     Column(Modifier.fillMaxSize()) {
         TabTopBar("Hisaab Kitaab", actions = {
+            PrivateToggleButton()
             if (data != null) {
                 IconButton(onClick = { onOpen(Route.HomeEdit) }) { Icon(HkIcons.Edit, contentDescription = "Customise Home") }
             }

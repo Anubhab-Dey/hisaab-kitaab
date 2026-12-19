@@ -1,6 +1,7 @@
 package com.hisaabkitaab.app
 
 import android.content.Context
+import android.os.SystemClock
 import android.util.Log
 import androidx.core.content.edit
 import com.hisaabkitaab.backup.AppDataCare
@@ -15,18 +16,28 @@ import com.hisaabkitaab.txns.TxnData
 import com.hisaabkitaab.manage.AppManageData
 import com.hisaabkitaab.manage.ManageData
 import com.hisaabkitaab.settings.SettingsStore
+import com.hisaabkitaab.lock.DbLockBackend
+import com.hisaabkitaab.lock.LockController
+import com.hisaabkitaab.lock.SharedDeviceLockPrefs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 /** The app's long-lived parts, made once the data has opened. */
-class AppServices(val data: AppData, val settings: SettingsStore, val upkeep: DailyUpkeep) {
+class AppServices(
+    val data: AppData,
+    val settings: SettingsStore,
+    val upkeep: DailyUpkeep,
+    /** App lock and private accounts. */
+    val lock: LockController,
+) {
     /** What the add and edit sheet reads and saves, always from the database open now. */
     val entries: EntryData = AppEntryData({ data.db }, data.database, data.receipts)
 
@@ -70,7 +81,16 @@ class AppContainer(context: Context) {
             _state.value = try {
                 val data = AppData.open(appContext)
                 val upkeep = DailyUpkeep(data, PrefsUpkeepClockStore(appContext))
-                StartState.Ready(AppServices(data, SettingsStore(data.database), upkeep))
+                val lock = LockController(
+                    backend = DbLockBackend(data.database),
+                    prefs = SharedDeviceLockPrefs(appContext),
+                    scope = scope,
+                    uptime = SystemClock::elapsedRealtime,
+                )
+                lock.start() // before any screen shows, so a locked app never flashes its data
+                // A restore or delete everything opens a new database: the lock follows it.
+                scope.launch { data.database.drop(1).collect { lock.onDataReplaced() } }
+                StartState.Ready(AppServices(data, SettingsStore(data.database), upkeep, lock))
             } catch (e: Exception) {
                 StartState.Failed(e.message ?: e.javaClass.simpleName)
             }

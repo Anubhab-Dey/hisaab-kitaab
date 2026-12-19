@@ -16,6 +16,7 @@ data class AccountRow(
     @ColumnInfo(name = "in_net_worth") val inNetWorth: Boolean,
     val last4: String?,
     val note: String?,
+    @ColumnInfo(name = "is_private") val isPrivate: Boolean,
 )
 
 /** A person with their note, for the People tab. */
@@ -42,15 +43,15 @@ data class CategoryLineRow(
 
 /**
  * Reads for the Accounts, Categories and tags, and People screens (thread 7). Read-only: every
- * write goes through the ledger or the organiser. Reads go through the live views, so the bin and
- * private accounts stay out, as in every other list.
+ * write goes through the ledger or the organiser. Reads go through the live views, so the bin
+ * stays out, and private accounts too unless they are shown, as in every other list.
  */
 @Dao
 interface ManageDao {
     @Query(
         """
         SELECT b.id, b.name, b.sort_order, b.archived_at, b.created_at,
-               a.type, a.in_net_worth, a.last4, a.note
+               a.type, a.in_net_worth, a.last4, a.note, a.is_private
         FROM live_bucket AS b JOIN account AS a ON a.bucket_id = b.id
         """,
     )

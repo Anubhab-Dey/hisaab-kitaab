@@ -209,6 +209,13 @@ interface OperationsDao {
     @Query("UPDATE account SET type = :type, in_net_worth = :inNetWorth, last4 = :last4, note = :note WHERE bucket_id = :id")
     suspend fun updateAccount(id: Long, type: AccountType, inNetWorth: Boolean, last4: String?, note: String?)
 
+    @Query("UPDATE account SET is_private = :isPrivate WHERE bucket_id = :id")
+    suspend fun setAccountPrivate(id: Long, isPrivate: Boolean)
+
+    /** Whether a PIN is set (the app lock's salted hash; see com.hisaabkitaab.lock.LockCodec). */
+    @Query("SELECT EXISTS (SELECT 1 FROM setting WHERE key = 'lock_pin' AND value <> '')")
+    suspend fun hasPin(): Boolean
+
     @Query("UPDATE category SET icon = :icon, colour = :colour WHERE bucket_id = :id")
     suspend fun updateCategoryLook(id: Long, icon: String?, colour: String?)
 

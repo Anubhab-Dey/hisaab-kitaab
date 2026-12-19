@@ -10,6 +10,8 @@ import androidx.sqlite.execSQL
  * - Room has no CHECK constraints, so "a line is never zero" is a pair of triggers. They guard
  *   even a raw SQL write that bypasses the ledger writer.
  * - The bookkeeping buckets (Opening balances, Adjustments, Value changes) are seeded once.
+ * - Private accounts start hidden on every open (the `private_shown` switch is emptied), so a
+ *   restart, a restore or a crash never leaves them showing (decision 0012).
  *
  * See docs/decisions/0002-triggers-instead-of-check.md.
  */
@@ -34,6 +36,7 @@ object SchemaExtras {
         try {
             triggers.forEach { connection.execSQL(it.trimIndent()) }
             seedSystemBuckets(connection, nowMillis)
+            connection.execSQL("DELETE FROM private_shown")
             connection.execSQL("COMMIT TRANSACTION")
         } catch (e: Throwable) {
             connection.execSQL("ROLLBACK TRANSACTION")

@@ -66,6 +66,10 @@ data class AccountForm(
     /** The opening balance as stored when the form opened, so an unchanged one is left alone. */
     val savedOpening: Long = 0,
     val savedOpeningDate: LocalDate? = null,
+    /** Hidden until private accounts are shown (decision 0012). */
+    val isPrivate: Boolean = false,
+    /** Whether it was private when the form opened, so an unchanged one is left alone. */
+    val savedPrivate: Boolean = false,
 ) {
     val kind: AccountKind get() = AccountKind.of(type)
 
@@ -93,6 +97,7 @@ data class AccountForm(
             last4 = last4.trim().takeIf { kind.hasLast4 && it.isNotEmpty() },
             note = note.trim().ifEmpty { null },
             opening = openingChange(opening, savedOpening, savedOpeningDate),
+            isPrivate = isPrivate.takeIf { it != savedPrivate },
         )
     }
 
@@ -101,6 +106,8 @@ data class AccountForm(
         id?.let { put("id", it) }
         put("name", name)
         put("type", type.code)
+        if (isPrivate) put("private", true)
+        if (savedPrivate) put("saved_private", true)
         put("last4", last4)
         put("note", note)
         put("net", inNetWorth)
@@ -120,6 +127,8 @@ data class AccountForm(
             opening = OpeningInput.of(opening, today, AccountKind.of(item.type).usuallyOwed),
             savedOpening = opening?.amount ?: 0,
             savedOpeningDate = opening?.onDate,
+            isPrivate = item.isPrivate,
+            savedPrivate = item.isPrivate,
         )
 
         /** Reads [encode]'s text; null when it cannot be read. */
@@ -134,6 +143,8 @@ data class AccountForm(
                 opening = o.opening(),
                 savedOpening = o.long("saved") ?: 0,
                 savedOpeningDate = o.str("saved_date")?.let(LocalDate::parse),
+                isPrivate = o["private"]?.jsonPrimitive?.booleanOrNull ?: false,
+                savedPrivate = o["saved_private"]?.jsonPrimitive?.booleanOrNull ?: false,
             )
         }
     }

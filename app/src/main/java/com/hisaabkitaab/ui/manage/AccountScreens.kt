@@ -67,6 +67,9 @@ import com.hisaabkitaab.ui.components.dateLabel
 import com.hisaabkitaab.ui.components.rowAmountStyle
 import com.hisaabkitaab.ui.entry.ConfirmDialog
 import com.hisaabkitaab.ui.icons.HkIcons
+import com.hisaabkitaab.ui.lock.LocalLock
+import com.hisaabkitaab.ui.lock.PrivateToggleButton
+import com.hisaabkitaab.ui.lock.ShowPrivateSheet
 import com.hisaabkitaab.ui.nav.Route
 import com.hisaabkitaab.ui.theme.LocalAmountFormat
 import com.hisaabkitaab.ui.txns.LocalMessenger
@@ -87,6 +90,7 @@ fun AccountsScreen(data: ManageData?, onBack: () -> Unit, onOpen: (Route) -> Uni
     val overview by flow.collectAsState(initial = null)
     Column(Modifier.fillMaxSize()) {
         SubScreenTopBar("Accounts", onBack, actions = {
+            PrivateToggleButton()
             if (data != null) IconButton(onClick = { onOpen(Route.AccountEdit(null)) }) { Icon(HkIcons.Add, contentDescription = "Add account") }
         })
         val o = overview ?: return@Column
@@ -178,7 +182,7 @@ fun AccountScreen(
             if (p != null) IconButton(onClick = { onOpen(Route.AccountEdit(id)) }) { Icon(HkIcons.Edit, contentDescription = "Edit account") }
         })
         if (p == null) {
-            if (loaded || data == null) EmptyState(HkIcons.Card, "This account is gone", "It was deleted, or the data was restored from a backup.")
+            if (loaded || data == null) EmptyState(HkIcons.Card, "This account is gone", "It was deleted, it is private and hidden now, or the data was restored from a backup.")
             return@Column
         }
         val item = p.item
@@ -401,6 +405,7 @@ fun AccountEditScreen(id: Long?, data: ManageData?, onBack: () -> Unit, today: L
                     trailing = { Switch(checked = f.inNetWorth, onCheckedChange = null) },
                     onClick = { set(f.copy(inNetWorth = !f.inNetWorth)) },
                 )
+                PrivateRow(f.isPrivate, onChange = { set(f.copy(isPrivate = it)) }, onProblem = { problem = it })
             }
             OpeningBalanceCard(
                 title = "Opening balance",
@@ -414,5 +419,36 @@ fun AccountEditScreen(id: Long?, data: ManageData?, onBack: () -> Unit, today: L
                 Text(if (id == null) "Add account" else "Save changes")
             }
         }
+    }
+}
+
+/**
+ * "Private": hidden from Home, lists, search and totals until private accounts are shown. Needs a
+ * PIN. Turning it on while private accounts are hidden first asks for the PIN or fingerprint and
+ * shows them, so the account does not vanish the moment it is saved (and making an account
+ * private can never be a way round the PIN). Decision 0012.
+ */
+@Composable
+private fun PrivateRow(isPrivate: Boolean, onChange: (Boolean) -> Unit, onProblem: (String) -> Unit) {
+    val lock = LocalLock.current ?: return
+    val settings by lock.settings.collectAsState(initial = null)
+    val shown by lock.privateShown.collectAsState(initial = false)
+    var asking by remember { mutableStateOf(false) }
+    ListRow(
+        title = "Private",
+        subtitle = if (settings?.hasPin == true) "Hidden from Home, lists and totals until you show private accounts"
+        else "Set a PIN in More › App lock first",
+        trailing = { Switch(checked = isPrivate, onCheckedChange = null) },
+        onClick = {
+            when {
+                isPrivate -> onChange(false)
+                settings?.hasPin != true -> onProblem("Set a PIN in More › App lock before making an account private")
+                shown -> onChange(true)
+                else -> asking = true
+            }
+        },
+    )
+    if (asking) {
+        ShowPrivateSheet(onDone = { asking = false; onChange(true) }, onDismiss = { asking = false })
     }
 }

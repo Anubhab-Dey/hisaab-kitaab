@@ -1,8 +1,21 @@
 package com.hisaabkitaab
 
 import android.graphics.Color
+import android.content.Intent
+import android.os.Build
 import android.os.Bundle
-import androidx.activity.ComponentActivity
+import androidx.biometric.BiometricManager
+import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_STRONG
+import androidx.biometric.BiometricPrompt
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.core.content.ContextCompat
+import androidx.fragment.app.FragmentActivity
+import com.hisaabkitaab.lock.LockController
+import com.hisaabkitaab.ui.lock.Biometric
+import com.hisaabkitaab.ui.lock.LocalBiometric
+import com.hisaabkitaab.ui.lock.LocalLock
+import com.hisaabkitaab.ui.lock.LockScreen
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -33,8 +46,31 @@ import com.hisaabkitaab.ui.theme.HisaabKitaabTheme
 import com.hisaabkitaab.ui.theme.isDark
 import kotlinx.coroutines.launch
 
-class MainActivity : ComponentActivity() {
+/**
+ * The one activity. A FragmentActivity because the phone's fingerprint prompt needs one. It tells
+ * the app lock when the app leaves and comes back, and when it opens a picker or the camera.
+ */
+class MainActivity : FragmentActivity() {
     private val container: AppContainer get() = (application as HisaabApp).container
+    private val lock: LockController? get() = (container.state.value as? StartState.Ready)?.services?.lock
+
+    private val biometric = object : Biometric {
+        override fun canUse(): Boolean =
+            BiometricManager.from(this@MainActivity).canAuthenticate(BIOMETRIC_STRONG) == BiometricManager.BIOMETRIC_SUCCESS
+
+        override fun prompt(title: String, subtitle: String, onSuccess: () -> Unit) {
+            val callback = object : BiometricPrompt.AuthenticationCallback() {
+                override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) = onSuccess()
+            }
+            val info = BiometricPrompt.PromptInfo.Builder()
+                .setTitle(title)
+                .setSubtitle(subtitle)
+                .setNegativeButtonText("Use PIN")
+                .setAllowedAuthenticators(BIOMETRIC_STRONG)
+                .build()
+            BiometricPrompt(this@MainActivity, ContextCompat.getMainExecutor(this@MainActivity), callback).authenticate(info)
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -52,7 +88,25 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        lock?.onForeground()
         container.runUpkeepIfDue()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        // Turning the phone recreates the activity; that is not leaving the app.
+        if (!isChangingConfigurations) lock?.onBackground()
+    }
+
+    /**
+     * Every picker and the camera start here (the activity-result launchers call it), so coming
+     * back from one the app opened itself does not lock it at once (LockTiming.TRIP_GRACE_MILLIS).
+     */
+    @Deprecated("Called by the activity-result launchers")
+    override fun startActivityForResult(intent: Intent, requestCode: Int, options: Bundle?) {
+        lock?.expectReturn()
+        @Suppress("DEPRECATION")
+        super.startActivityForResult(intent, requestCode, options)
     }
 
     @Composable
@@ -71,7 +125,24 @@ class MainActivity : ComponentActivity() {
             container.confirmStarted(services)
             container.runUpkeepIfDue()
         }
+        val lock = services.lock
+        val locked by lock.appLocked.collectAsState()
+        val lockSettings by lock.settings.collectAsState(initial = null)
+        val hideInRecents = lockSettings?.locksApp == true
+        DisposableEffect(hideInRecents) {
+            // The app switcher would otherwise keep a picture of the last screen while locked.
+            if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(!hideInRecents)
+            onDispose {}
+        }
+        // The shell's own saved state (tab stacks, an open sheet) waits here while the app is
+        // locked, so unlocking returns exactly where you were.
+        val shellState = rememberSaveableStateHolder()
         HisaabKitaabTheme(dark = dark, amountFormat = current.amountFormat) {
+          CompositionLocalProvider(LocalLock provides lock, LocalBiometric provides biometric) {
+            when (locked) {
+            null -> StartScreen(problem = null)
+            true -> LockScreen(lock, biometric)
+            false -> shellState.SaveableStateProvider("shell") {
             AppShell(
                 settings = current,
                 onThemeChange = { choice -> container.scope.launch { services.settings.setTheme(choice) } },
@@ -85,6 +156,9 @@ class MainActivity : ComponentActivity() {
                 homeData = services.home,
                 dataCare = services.care,
             )
+            }
+            }
+          }
         }
     }
 

@@ -47,7 +47,6 @@ import com.hisaabkitaab.ui.components.HkCard
 import com.hisaabkitaab.ui.components.ListRow
 import com.hisaabkitaab.ui.components.SubScreenTopBar
 import com.hisaabkitaab.ui.icons.HkIcons
-import com.hisaabkitaab.ui.nav.LaterFeature
 
 private data class ThemeOption(val choice: ThemeChoice, val title: String, val subtitle: String)
 
@@ -90,19 +89,6 @@ fun AppearanceScreen(theme: ThemeChoice, onThemeChange: (ThemeChoice) -> Unit, o
                 }
             }
         }
-    }
-}
-
-/** Where a row leads to a part that a later build adds. */
-@Composable
-fun LaterScreen(feature: LaterFeature, onBack: () -> Unit) {
-    Column(Modifier.fillMaxSize()) {
-        SubScreenTopBar(feature.title, onBack)
-        EmptyState(
-            icon = HkIcons.Info,
-            title = "Arrives in an upcoming build",
-            body = "This part is planned for phase 1 and is being built in order. Nothing here yet.",
-        )
     }
 }
 

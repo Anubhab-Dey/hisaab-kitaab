@@ -207,7 +207,7 @@ class AppManageData(
             AccountItem(
                 id = r.id, name = r.name, type = r.type, inNetWorth = r.inNetWorth, last4 = r.last4, note = r.note,
                 archived = r.archivedAt != null, balance = balances[r.id] ?: 0L, txnCount = counts[r.id] ?: 0,
-                sortOrder = r.sortOrder, createdAt = r.createdAt,
+                sortOrder = r.sortOrder, createdAt = r.createdAt, isPrivate = r.isPrivate,
             )
         }
     }
@@ -244,7 +244,7 @@ class AppManageData(
         /** Tables whose changes can change a list or a page here. */
         val TABLES = arrayOf(
             "txn", "line", "bucket", "account", "category", "person", "tag", "txn_tag", "line_tag", "txn_person",
-            "reconciliation", "merge_log", "template_line",
+            "reconciliation", "merge_log", "template_line", "private_shown",
         )
     }
 }

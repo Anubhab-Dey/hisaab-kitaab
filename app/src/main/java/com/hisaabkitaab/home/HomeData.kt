@@ -83,6 +83,6 @@ class AppHomeData(
 
     companion object {
         /** Tables whose changes can change the month's sums. */
-        val TABLES = arrayOf("txn", "line", "bucket", "account", "category", "txn_link")
+        val TABLES = arrayOf("txn", "line", "bucket", "account", "category", "txn_link", "private_shown")
     }
 }

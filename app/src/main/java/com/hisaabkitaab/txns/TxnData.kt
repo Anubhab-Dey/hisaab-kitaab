@@ -132,7 +132,7 @@ class AppTxnData(
         /** Tables whose changes can change a row, a detail or the bin. */
         val TABLES = arrayOf(
             "txn", "line", "bucket", "account", "category", "tag", "txn_tag", "line_tag", "txn_person",
-            "txn_link", "txn_revision", "txn_attachment",
+            "txn_link", "txn_revision", "txn_attachment", "private_shown",
         )
 
         /** SQLite on older phones takes at most 999 arguments in one statement. */
@@ -151,7 +151,7 @@ class AppTxnData(
         suspend fun readDetail(d: AppDatabase, txnId: Long, clock: Clock = Clock.systemUTC()): TxnDetail? {
             val dao = d.txnListDao()
             val txn = dao.txn(txnId) ?: return null
-            if (dao.touchesPrivate(txnId)) return null // shown only while unlocked (thread 9)
+            if (dao.hiddenAsPrivate(txnId)) return null // only while private accounts are shown
             val lines = dao.linesOf(listOf(txnId))
             val lineTags = dao.lineTagsOf(txnId).groupBy({ it.lineId }, { it.name })
             fun part(row: com.hisaabkitaab.data.db.ListLineRow) = DetailPart(

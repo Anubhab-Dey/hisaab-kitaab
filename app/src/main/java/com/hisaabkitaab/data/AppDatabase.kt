@@ -29,6 +29,8 @@ import com.hisaabkitaab.data.db.LiveTxnAll
 import com.hisaabkitaab.data.db.MergeLog
 import com.hisaabkitaab.data.db.OperationsDao
 import com.hisaabkitaab.data.db.PersonDetail
+import com.hisaabkitaab.data.db.PrivacyDao
+import com.hisaabkitaab.data.db.PrivateShown
 import com.hisaabkitaab.data.db.ReceiptsDao
 import com.hisaabkitaab.data.db.Reconciliation
 import com.hisaabkitaab.data.db.SchemaExtras
@@ -48,7 +50,8 @@ import com.hisaabkitaab.data.db.TxnTag
 import java.time.Clock
 
 /**
- * The whole app's data: one SQLite file. Schema version 1 is the phase 1 data model.
+ * The whole app's data: one SQLite file. Schema version 1 is the phase 1 data model; version 2
+ * adds the `private_shown` switch for private accounts (thread 9, decision 0012).
  *
  * Until the v1.0 release no real data exists, so version 1 may still change. From v1.0 on,
  * every change bumps the version and ships a hand-written, tested migration. The app never uses
@@ -62,7 +65,7 @@ import java.time.Clock
         SystemDetail::class, Txn::class, Line::class, Tag::class, TxnTag::class, LineTag::class,
         TxnPerson::class, TxnLink::class, TxnRevision::class, Attachment::class,
         TxnAttachment::class, Template::class, TemplateLine::class, TemplateTag::class,
-        Reconciliation::class, Setting::class, HomeCard::class, MergeLog::class,
+        Reconciliation::class, Setting::class, HomeCard::class, MergeLog::class, PrivateShown::class,
     ],
     views = [LiveTxnAll::class, LiveTxn::class, LiveLineAll::class, LiveLine::class, LiveBucket::class],
 )
@@ -77,12 +80,13 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun txnListDao(): TxnListDao
     abstract fun manageDao(): ManageDao
     abstract fun homeDao(): HomeDao
+    abstract fun privacyDao(): PrivacyDao
 
     companion object {
         const val FILE_NAME = "hisaab-kitaab.db"
 
         /** The schema version this app writes. A backup with a higher one is refused. */
-        const val SCHEMA_VERSION = 1
+        const val SCHEMA_VERSION = 2
 
         fun build(
             context: Context,
@@ -101,6 +105,7 @@ abstract class AppDatabase : RoomDatabase() {
 
         private fun RoomDatabase.Builder<AppDatabase>.configure(clock: Clock) =
             setDriver(BundledSQLiteDriver())
+                .addMigrations(*Migrations.ALL)
                 .addCallback(
                     object : RoomDatabase.Callback() {
                         override suspend fun onOpen(connection: SQLiteConnection) {

@@ -110,17 +110,22 @@ class Ledger(private val db: AppDatabase, private val clock: Clock = Clock.syste
 
     /**
      * Adds or changes an account and, when [AccountSave.opening] is given, its opening balance,
-     * all in one write. Whether it is private is left as it is (app lock, thread 9).
+     * all in one write. [AccountSave.isPrivate] null leaves privacy as it is. An account can be
+     * made private only while a PIN is set, or nothing could ever show it again (decision 0012).
      */
     suspend fun saveAccount(save: AccountSave): Long = db.withWriteTransaction {
+        if (save.isPrivate == true && !ops.hasPin()) {
+            refuse(LedgerProblem.Invalid("Set a PIN in App lock before making an account private"))
+        }
         val id = if (save.id == null) {
-            createAccountInTx(save.name, save.type, false, save.inNetWorth, checkLast4(save.last4), save.note)
+            createAccountInTx(save.name, save.type, save.isPrivate == true, save.inNetWorth, checkLast4(save.last4), save.note)
         } else {
             val facts = dao.bucketFacts(listOf(save.id)).singleOrNull() ?: refuse(LedgerProblem.UnknownBucket(save.id))
             if (facts.kind != BucketKind.ACCOUNT) refuse(LedgerProblem.Invalid("${save.id} is not an account"))
             val cleanName = requireName(save.name)
             ops.renameBucket(save.id, cleanName)
             ops.updateAccount(save.id, save.type, save.inNetWorth, checkLast4(save.last4), save.note.clean())
+            save.isPrivate?.let { ops.setAccountPrivate(save.id, it) }
             save.id
         }
         save.opening?.let { setOpeningInTx(id, it.amount, it.onDate) }

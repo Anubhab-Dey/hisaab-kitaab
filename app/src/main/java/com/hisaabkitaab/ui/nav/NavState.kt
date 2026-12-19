@@ -14,11 +14,6 @@ enum class Tab(override val code: String) : Coded {
     MORE("more"),
 }
 
-/** Parts of the app that later threads build; until then their rows lead to a short note. */
-enum class LaterFeature(override val code: String, val title: String) : Coded {
-    APP_LOCK("app_lock", "App lock"),
-}
-
 /** One screen. Each has a stable text [key], so the back stack survives the app being killed. */
 sealed interface Route {
     val key: String
@@ -31,9 +26,6 @@ sealed interface Route {
     }
     data object DesignPreview : Route {
         override val key get() = "design_preview"
-    }
-    data class Later(val feature: LaterFeature) : Route {
-        override val key get() = "later:${feature.code}"
     }
 
     /** Search everywhere: transactions, plus accounts, categories, people and tags by name. */
@@ -121,9 +113,15 @@ sealed interface Route {
         override val key get() = "delete_everything"
     }
 
+    // --- App lock and private accounts (thread 9) ------------------------------------------
+
+    data object AppLock : Route {
+        override val key get() = "app_lock"
+    }
+
     companion object {
         private val plain: List<Route> by lazy {
-            listOf(Appearance, DesignPreview, Search, Bin, Accounts, Categories, HomeEdit, CalendarSettings, Backup, Restore, DeleteEverything)
+            listOf(Appearance, DesignPreview, Search, Bin, Accounts, Categories, HomeEdit, CalendarSettings, Backup, Restore, DeleteEverything, AppLock)
         }
 
         private val withId: Map<String, (Long) -> Route> = mapOf(
@@ -146,7 +144,6 @@ sealed interface Route {
             return when {
                 key.substringBefore(':') in withId ->
                     key.substringAfter(':', "").toLongOrNull()?.let { withId.getValue(key.substringBefore(':'))(it) }
-                key.startsWith("later:") -> codeOf<LaterFeature>(key.removePrefix("later:"))?.let(::Later)
                 else -> null
             }
         }

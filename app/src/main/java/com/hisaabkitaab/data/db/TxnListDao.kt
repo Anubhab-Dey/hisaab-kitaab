@@ -97,14 +97,15 @@ interface TxnListDao {
     @Query("SELECT id, name FROM tag")
     suspend fun tagNames(): List<IdName>
 
-    /** Whether a transaction touches a private account (then it is hidden while locked). */
+    /** Whether a transaction touches a private account while private accounts are hidden. */
     @Query(
         """
-        SELECT EXISTS (SELECT 1 FROM line AS l JOIN account AS a ON a.bucket_id = l.bucket_id
-        WHERE l.txn_id = :txnId AND a.is_private = 1)
+        SELECT NOT EXISTS (SELECT 1 FROM private_shown)
+           AND EXISTS (SELECT 1 FROM line AS l JOIN account AS a ON a.bucket_id = l.bucket_id
+                       WHERE l.txn_id = :txnId AND a.is_private = 1)
         """,
     )
-    suspend fun touchesPrivate(txnId: Long): Boolean
+    suspend fun hiddenAsPrivate(txnId: Long): Boolean
 }
 
 data class IdName(val id: Long, val name: String)

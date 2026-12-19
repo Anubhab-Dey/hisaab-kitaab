@@ -55,8 +55,8 @@ object SearchSql {
     const val SIZE = "(SELECT COALESCE(SUM(sl.amount), 0) FROM line AS sl WHERE sl.txn_id = t.id AND sl.amount > 0)"
 
     private const val PRIVATE_FREE =
-        "NOT EXISTS (SELECT 1 FROM line AS pl JOIN account AS pa ON pa.bucket_id = pl.bucket_id " +
-            "WHERE pl.txn_id = t.id AND pa.is_private = 1)"
+        "(EXISTS (SELECT 1 FROM private_shown) OR NOT EXISTS (SELECT 1 FROM line AS pl " +
+            "JOIN account AS pa ON pa.bucket_id = pl.bucket_id WHERE pl.txn_id = t.id AND pa.is_private = 1))"
 
     /** [bucketIds] and [alsoBucketSets] must already include sub-categories when wanted. */
     fun build(

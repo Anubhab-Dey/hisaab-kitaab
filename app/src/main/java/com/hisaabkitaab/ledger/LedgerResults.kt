@@ -85,6 +85,8 @@ data class AccountSave(
     val last4: String? = null,
     val note: String? = null,
     val opening: OpeningChange? = null,
+    /** Make it private (true) or not (false); null leaves it as it is. Private needs a PIN set. */
+    val isPrivate: Boolean? = null,
 )
 
 /** A person to add ([id] null) or change, for [Ledger.savePerson]. */

@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Fully offline: the app asks for no permissions, not even INTERNET. -->
+    <!-- Fully offline: the app asks for no network permission, not even INTERNET (NoInternetTest
+         checks the installed app). The only permissions are fingerprint ones, from androidx.biometric. -->
     <application
         android:name=".app.HisaabApp"
         android:allowBackup="false"

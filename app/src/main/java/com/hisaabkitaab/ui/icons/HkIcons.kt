@@ -45,6 +45,13 @@ object HkIcons {
     val Backup = icon("backup", "M14 3H6v18h12V7z", "M14 3v4h4M9 13h6M9 17h6")
     val Restore = icon("restore", "M3 12a9 9 0 1 0 3-6.7L3 8", "M3 3v5h5")
     val Lock = icon("lock", rect(5f, 11f, 14f, 10f, 2f), "M8 11V7a4 4 0 0 1 8 0v4")
+    val Eye = icon("eye", "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z", circle(12f, 12f, 3f))
+    val EyeOff = icon("eye_off", "M2 12s4-7 10-7c2 0 3.8.7 5.3 1.7M21 10c.6.9 1 2 1 2s-4 7-10 7c-2 0-3.8-.7-5.3-1.7", "M3 3l18 18M9.9 9.9a3 3 0 0 0 4.2 4.2")
+    val Fingerprint = icon(
+        "fingerprint",
+        "M6.5 19.5A11 11 0 0 1 5 13a7 7 0 0 1 14 0v1", "M9 20.5a14 14 0 0 1-1-7.5 4 4 0 0 1 8 0c0 2.5-.3 4.8-1 7",
+        "M12 13c0 3-.4 5.5-1.5 8", "M4 8.5A10 10 0 0 1 20 8.5",
+    )
     val Bell = icon("bell", "M6 16V11a6 6 0 0 1 12 0v5l2 2H4z", "M10 21h4")
     val Info = icon("info", circle(12f, 12f, 9f), "M12 11v5M12 8h.01")
     val Appearance = icon("appearance", circle(12f, 12f, 9f), "M12 3v18", "M12 3a9 9 0 0 1 0 18z")

@@ -74,4 +74,15 @@ class BucketFormsTest {
         assertEquals(-200_00L, mine.toSave()!!.opening!!.amount)
         assertEquals(listOf(BucketFormProblem.NO_NAME), PersonForm.forNew(today).problems())
     }
+
+    /** Privacy is sent only when it changed, so saving other details never touches it (thread 9). */
+    @Test fun privacyIsSavedOnlyWhenItChangedAndSurvivesSaving() {
+        val item = AccountItem(5, "Locker", AccountType.BANK, isPrivate = true)
+        val f = AccountForm.of(item, null, today)
+        assertNull(f.toSave()!!.isPrivate)
+        assertEquals(false, f.copy(isPrivate = false).toSave()!!.isPrivate)
+        assertEquals(f, AccountForm.decode(f.encode()))
+        assertNull(AccountForm.forNew(today).copy(name = "Axis").toSave()!!.isPrivate)
+        assertEquals(true, AccountForm.forNew(today).copy(name = "Axis", isPrivate = true).toSave()!!.isPrivate)
+    }
 }

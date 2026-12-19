@@ -52,13 +52,19 @@ data class AccountItem(
     val txnCount: Int = 0,
     val sortOrder: Int = 0,
     val createdAt: Long = 0,
+    /** Shown only while private accounts are shown (decision 0012). */
+    val isPrivate: Boolean = false,
 ) {
     val kind: AccountKind get() = AccountKind.of(type)
 
-    /** "Card · ••4242", or just the type. */
+    /** "Card · ••4242", or just the type; "private" when it is. */
     val subtitle: String
-        get() = listOfNotNull(kind.label, last4?.let { "••$it" }, if (!inNetWorth) "not in net worth" else null)
-            .joinToString(" · ")
+        get() = listOfNotNull(
+            kind.label,
+            last4?.let { "••$it" },
+            if (isPrivate) "private" else null,
+            if (!inNetWorth) "not in net worth" else null,
+        ).joinToString(" · ")
 }
 
 /** One group on the Accounts screen: all accounts of one type, and what they add up to. */

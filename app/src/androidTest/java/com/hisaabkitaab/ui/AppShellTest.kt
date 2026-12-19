@@ -96,12 +96,12 @@ class AppShellTest {
         compose.onNodeWithText("Quiet by default").performScrollTo().assertIsDisplayed()
     }
 
-    @Test fun laterScreensSayWhatIsComing() {
+    /** App lock was the last "later" screen (thread 9 built it); without data it says so calmly, and Back returns. */
+    @Test fun appLockOpensFromMoreAndBackReturns() {
         show()
-        // Search arrived in thread 6, Accounts in 7 and backup in 8, so this checks a screen that is still to come.
         tab("More").performClick()
         compose.onNodeWithText("App lock").performScrollTo().performClick()
-        compose.onNodeWithText("Arrives in an upcoming build").assertIsDisplayed()
+        compose.onNodeWithText("Not available here").assertIsDisplayed()
         pressBack()
         compose.onNodeWithText("Quiet by default").performScrollTo().assertIsDisplayed()
     }
