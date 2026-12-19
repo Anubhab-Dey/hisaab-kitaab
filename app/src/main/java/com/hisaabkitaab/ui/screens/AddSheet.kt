@@ -85,6 +85,7 @@ import com.hisaabkitaab.ledger.LedgerException
 import com.hisaabkitaab.ui.components.AmountDisplay
 import com.hisaabkitaab.ui.components.CalculatorKeypad
 import com.hisaabkitaab.ui.components.DateChip
+import com.hisaabkitaab.ui.components.TimeChip
 import com.hisaabkitaab.ui.components.ListRow
 import com.hisaabkitaab.ui.entry.BucketLeading
 import com.hisaabkitaab.ui.entry.BucketPickerSheet
@@ -236,6 +237,11 @@ fun AddSheet(
                 }
                 is EntryRequest.CopyOf -> form = data.copyOf(request.txnId, today)
                     ?: EntryForm(date = today).also { problem = "This transaction cannot be copied here" }
+                is EntryRequest.PayBack -> {
+                    val balance = data.balances()[request.personId] ?: 0L
+                    val account = data.suggestions(EntryMode.TRANSFER, refund = false).account
+                    form = EntryForm.payBackFor(request.personId, balance, account, today)
+                }
                 EntryRequest.New -> form = EntryForm(date = today)
             }
         } catch (e: Exception) {
@@ -477,6 +483,7 @@ fun AddSheet(
 
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 DateChip(f.date, onDateChange = { d -> update { it.copy(date = d) } }, today = today)
+                TimeChip(f.atTime, onTimeChange = { t -> update { it.copy(atTime = t) } })
                 if (f.isSimple) {
                     FilterChip(
                         selected = splitOpen,

@@ -16,8 +16,6 @@ enum class Tab(override val code: String) : Coded {
 
 /** Parts of the app that later threads build; until then their rows lead to a short note. */
 enum class LaterFeature(override val code: String, val title: String) : Coded {
-    ACCOUNTS("accounts", "Accounts"),
-    CATEGORIES("categories", "Categories and tags"),
     BACKUP("backup", "Back up to a file"),
     RESTORE("restore", "Restore from a file"),
     CALENDAR("calendar", "Your calendar and number style"),
@@ -56,7 +54,67 @@ sealed interface Route {
         override val key get() = "bin"
     }
 
+    // --- Accounts, categories, tags and people (thread 7) ---------------------------------
+
+    data object Accounts : Route {
+        override val key get() = "accounts"
+    }
+
+    data class Account(val id: Long) : Route {
+        override val key get() = "account:$id"
+    }
+
+    /** Adds an account when [id] is null, else changes it. */
+    data class AccountEdit(val id: Long?) : Route {
+        override val key get() = "account_edit:${id ?: 0}"
+    }
+
+    data object Categories : Route {
+        override val key get() = "categories"
+    }
+
+    data class Category(val id: Long) : Route {
+        override val key get() = "category:$id"
+    }
+
+    data class TagPage(val id: Long) : Route {
+        override val key get() = "tag:$id"
+    }
+
+    data class Person(val id: Long) : Route {
+        override val key get() = "person:$id"
+    }
+
+    /** Adds a person when [id] is null, else changes them. */
+    data class PersonEdit(val id: Long?) : Route {
+        override val key get() = "person_edit:${id ?: 0}"
+    }
+
+    /** Choose some of a category's lines, or a tag's transactions, to move to another. */
+    data class MoveSome(val tag: Boolean, val id: Long) : Route {
+        override val key get() = (if (tag) "move_tag:" else "move_lines:") + id
+    }
+
+    /** Every transaction of one account, category or person ([tag] false), or with one tag. */
+    data class TxnsOf(val tag: Boolean, val id: Long) : Route {
+        override val key get() = (if (tag) "txns_tag:" else "txns_of:") + id
+    }
+
     companion object {
+        private val withId: Map<String, (Long) -> Route> = mapOf(
+            "txn" to ::TxnDetail,
+            "account" to ::Account,
+            "account_edit" to { id -> AccountEdit(id.takeIf { it != 0L }) },
+            "category" to ::Category,
+            "tag" to ::TagPage,
+            "person" to ::Person,
+            "person_edit" to { id -> PersonEdit(id.takeIf { it != 0L }) },
+            "move_lines" to { id -> MoveSome(false, id) },
+            "move_tag" to { id -> MoveSome(true, id) },
+            "txns_of" to { id -> TxnsOf(false, id) },
+            "txns_tag" to { id -> TxnsOf(true, id) },
+        )
+
         fun fromKey(key: String): Route? {
             codeOf<Tab>(key)?.let { return Root(it) }
             return when {
@@ -64,7 +122,10 @@ sealed interface Route {
                 key == DesignPreview.key -> DesignPreview
                 key == Search.key -> Search
                 key == Bin.key -> Bin
-                key.startsWith("txn:") -> key.removePrefix("txn:").toLongOrNull()?.let(::TxnDetail)
+                key == Accounts.key -> Accounts
+                key == Categories.key -> Categories
+                key.substringBefore(':') in withId ->
+                    key.substringAfter(':', "").toLongOrNull()?.let { withId.getValue(key.substringBefore(':'))(it) }
                 key.startsWith("later:") -> codeOf<LaterFeature>(key.removePrefix("later:"))?.let(::Later)
                 else -> null
             }

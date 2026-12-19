@@ -8,6 +8,8 @@ import com.hisaabkitaab.entry.AppEntryData
 import com.hisaabkitaab.entry.EntryData
 import com.hisaabkitaab.txns.AppTxnData
 import com.hisaabkitaab.txns.TxnData
+import com.hisaabkitaab.manage.AppManageData
+import com.hisaabkitaab.manage.ManageData
 import com.hisaabkitaab.settings.SettingsStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -26,6 +28,9 @@ class AppServices(val data: AppData, val settings: SettingsStore, val upkeep: Da
 
     /** What the Transactions list, search, detail and bin read and change. */
     val txns: TxnData = AppTxnData({ data.db }, data.database)
+
+    /** What the Accounts, Categories and tags, and People screens read and change. */
+    val manage: ManageData = AppManageData({ data.db }, data.database)
 }
 
 /** Whether the app's data is open yet. */

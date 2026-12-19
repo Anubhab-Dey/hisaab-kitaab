@@ -34,7 +34,11 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.hisaabkitaab.ui.icons.HkIcons
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TimePicker
+import androidx.compose.material3.rememberTimePickerState
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -159,5 +163,51 @@ fun DateChip(
         ) {
             DatePicker(state = state)
         }
+    }
+}
+
+private val chipTime = DateTimeFormatter.ofPattern("h:mm a", Locale.ENGLISH)
+
+/** "9:05 am", or "Add time" when there is none. */
+fun timeLabel(time: LocalTime?): String =
+    time?.let { chipTime.format(it).replace("AM", "am").replace("PM", "pm") } ?: "Add time"
+
+/**
+ * A chip for the time of day, which is optional: "Add time" until one is picked. Tapping opens
+ * the clock; "No time" clears it again. Untimed entries list before timed ones on their day.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun TimeChip(
+    time: LocalTime?,
+    onTimeChange: (LocalTime?) -> Unit,
+    modifier: Modifier = Modifier,
+    now: () -> LocalTime = { LocalTime.now() },
+) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    AssistChip(
+        onClick = { open = true },
+        label = { Text(timeLabel(time)) },
+        leadingIcon = { Icon(HkIcons.Clock, contentDescription = null, modifier = Modifier.size(18.dp)) },
+        modifier = modifier,
+    )
+    if (open) {
+        val start = time ?: now()
+        val state = rememberTimePickerState(initialHour = start.hour, initialMinute = start.minute, is24Hour = false)
+        AlertDialog(
+            onDismissRequest = { open = false },
+            title = { Text("Time") },
+            text = { TimePicker(state = state) },
+            confirmButton = {
+                TextButton(onClick = { onTimeChange(LocalTime.of(state.hour, state.minute)); open = false }) { Text("Done") }
+            },
+            dismissButton = {
+                if (time != null) {
+                    TextButton(onClick = { onTimeChange(null); open = false }) { Text("No time") }
+                } else {
+                    TextButton(onClick = { open = false }) { Text("Cancel") }
+                }
+            },
+        )
     }
 }

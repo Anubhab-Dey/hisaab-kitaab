@@ -34,6 +34,11 @@ object HkIcons {
     val Check = icon("check", "M5 12l5 5L20 7")
     val Backspace = icon("backspace", "M22 5H9l-6 7 6 7h13z", "M17 9l-5 6M12 9l5 6")
     val Calendar = Plans
+    val Clock = icon("clock", circle(12f, 12f, 9f), "M12 7v5l3 2")
+    val Archive = icon("archive", rect(3f, 4f, 18f, 5f, 1f), "M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9M10 13h4")
+    val Merge = icon("merge", "M6 3v6a6 6 0 0 0 6 6h6M15 12l3 3-3 3", "M18 3v3")
+    val Move = icon("move", "M5 9l-3 3 3 3M9 5l3-3 3 3M15 19l-3 3-3-3M19 9l3 3-3 3M2 12h20M12 2v20")
+    val Scale = icon("scale", "M12 3v18M5 21h14M3 7h18", "M6 7l-3 7a3 3 0 0 0 6 0zM18 7l-3 7a3 3 0 0 0 6 0z")
     val Repeat = icon("repeat", "M17 2l3 3-3 3M4 11V9a4 4 0 0 1 4-4h12M7 22l-3-3 3-3M20 13v2a4 4 0 0 1-4 4H4")
     val Split = icon("split", "M12 3v7M12 10l-6 6v5M12 10l6 6v5")
     val Insights = icon("insights", "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z", circle(12f, 12f, 3f))

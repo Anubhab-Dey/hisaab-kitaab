@@ -47,13 +47,22 @@ class Ledger(private val db: AppDatabase, private val clock: Clock = Clock.syste
         last4: String? = null,
         note: String? = null,
     ): Long = db.withWriteTransaction {
+        if (last4 != null && !LAST4.matches(last4)) refuse(LedgerProblem.Invalid(LAST4_PROBLEM))
+        createAccountInTx(name, type, isPrivate, inNetWorth, last4, note)
+    }
+
+    private suspend fun createAccountInTx(
+        name: String,
+        type: AccountType,
+        isPrivate: Boolean,
+        inNetWorth: Boolean,
+        last4: String?,
+        note: String?,
+    ): Long {
         val cleanName = requireName(name)
-        if (last4 != null && !Regex("\\d{4}").matches(last4)) {
-            refuse(LedgerProblem.Invalid("Last four digits must be exactly four digits"))
-        }
         val id = insertBucket(BucketKind.ACCOUNT, cleanName)
         dao.insertAccount(AccountDetail(id, type, isPrivate, inNetWorth, last4, note.clean()))
-        id
+        return id
     }
 
     suspend fun createCategory(
@@ -77,10 +86,12 @@ class Ledger(private val db: AppDatabase, private val clock: Clock = Clock.syste
         id
     }
 
-    suspend fun createPerson(name: String, note: String? = null): Long = db.withWriteTransaction {
+    suspend fun createPerson(name: String, note: String? = null): Long = db.withWriteTransaction { createPersonInTx(name, note) }
+
+    private suspend fun createPersonInTx(name: String, note: String?): Long {
         val id = insertBucket(BucketKind.PERSON, requireName(name))
         dao.insertPerson(PersonDetail(id, note.clean()))
-        id
+        return id
     }
 
     suspend fun createTag(name: String, colour: String? = null): Long = db.withWriteTransaction {
@@ -89,6 +100,70 @@ class Ledger(private val db: AppDatabase, private val clock: Clock = Clock.syste
             refuse(LedgerProblem.Invalid("A tag named \"$cleanName\" already exists"))
         }
         dao.insertTag(Tag(name = cleanName, colour = colour))
+    }
+
+    // --- Editing accounts, categories, people and tags (thread 7) -------------------------
+    //
+    // None of these touch a line, so every balance and every transaction stays exactly as it
+    // was. A category's direction and parent are not changed here: moving goes through
+    // Organiser.moveCategory, which checks the tree, and direction never changes once lines use it.
+
+    /**
+     * Adds or changes an account and, when [AccountSave.opening] is given, its opening balance,
+     * all in one write. Whether it is private is left as it is (app lock, thread 9).
+     */
+    suspend fun saveAccount(save: AccountSave): Long = db.withWriteTransaction {
+        val id = if (save.id == null) {
+            createAccountInTx(save.name, save.type, false, save.inNetWorth, checkLast4(save.last4), save.note)
+        } else {
+            val facts = dao.bucketFacts(listOf(save.id)).singleOrNull() ?: refuse(LedgerProblem.UnknownBucket(save.id))
+            if (facts.kind != BucketKind.ACCOUNT) refuse(LedgerProblem.Invalid("${save.id} is not an account"))
+            val cleanName = requireName(save.name)
+            ops.renameBucket(save.id, cleanName)
+            ops.updateAccount(save.id, save.type, save.inNetWorth, checkLast4(save.last4), save.note.clean())
+            save.id
+        }
+        save.opening?.let { setOpeningInTx(id, it.amount, it.onDate) }
+        id
+    }
+
+    /** Adds or changes a person and, when given, what was between you before the app. */
+    suspend fun savePerson(save: PersonSave): Long = db.withWriteTransaction {
+        val id = if (save.id == null) {
+            createPersonInTx(save.name, save.note)
+        } else {
+            val facts = dao.bucketFacts(listOf(save.id)).singleOrNull() ?: refuse(LedgerProblem.UnknownBucket(save.id))
+            if (facts.kind != BucketKind.PERSON) refuse(LedgerProblem.Invalid("${save.id} is not a person"))
+            ops.renameBucket(save.id, requireName(save.name))
+            ops.updatePersonNote(save.id, save.note.clean())
+            save.id
+        }
+        save.opening?.let { setOpeningInTx(id, it.amount, it.onDate) }
+        id
+    }
+
+    /** Renames a category and sets its icon key and colour (null for the automatic tint). */
+    suspend fun updateCategory(categoryId: Long, name: String, icon: String?, colour: String?): Unit = db.withWriteTransaction {
+        dao.category(categoryId) ?: refuse(LedgerProblem.Invalid("$categoryId is not a category"))
+        ops.renameBucket(categoryId, requireName(name))
+        ops.updateCategoryLook(categoryId, icon.clean(), colour.clean())
+    }
+
+    /** Renames a tag. Tag names stay unique, letter case ignored. */
+    suspend fun renameTag(tagId: Long, name: String): Unit = db.withWriteTransaction {
+        ops.tag(tagId) ?: refuse(LedgerProblem.UnknownTag(tagId))
+        val cleanName = requireName(name)
+        val other = dao.tagByName(cleanName)
+        if (other != null && other.id != tagId) {
+            refuse(LedgerProblem.Invalid("A tag named \"$cleanName\" already exists"))
+        }
+        ops.renameTag(tagId, cleanName)
+    }
+
+    private fun checkLast4(last4: String?): String? {
+        val clean = last4.clean() ?: return null
+        if (!LAST4.matches(clean)) refuse(LedgerProblem.Invalid(LAST4_PROBLEM))
+        return clean
     }
 
     private suspend fun insertBucket(kind: BucketKind, name: String): Long =
@@ -548,7 +623,10 @@ class Ledger(private val db: AppDatabase, private val clock: Clock = Clock.syste
      * Positive: money in the account, or the person owes you. Changing it edits the same
      * opening transaction; setting zero moves it to the bin. Returns the transaction id, or null.
      */
-    suspend fun setOpeningBalance(bucketId: Long, amount: Long, onDate: LocalDate): Long? = db.withWriteTransaction {
+    suspend fun setOpeningBalance(bucketId: Long, amount: Long, onDate: LocalDate): Long? =
+        db.withWriteTransaction { setOpeningInTx(bucketId, amount, onDate) }
+
+    private suspend fun setOpeningInTx(bucketId: Long, amount: Long, onDate: LocalDate): Long? {
         val facts = dao.bucketFacts(listOf(bucketId)).singleOrNull() ?: refuse(LedgerProblem.UnknownBucket(bucketId))
         if (facts.kind != BucketKind.ACCOUNT && facts.kind != BucketKind.PERSON) {
             refuse(LedgerProblem.Invalid("Only an account or a person has an opening balance"))
@@ -557,7 +635,7 @@ class Ledger(private val db: AppDatabase, private val clock: Clock = Clock.syste
         val existingId = ops.openingTxnFor(bucketId)
         if (amount == 0L) {
             existingId?.let { binInTx(it) }
-            return@withWriteTransaction null
+            return null
         }
         val old = existingId?.let { dao.lines(it) }.orEmpty()
         val draft = TxnDraft(
@@ -569,7 +647,7 @@ class Ledger(private val db: AppDatabase, private val clock: Clock = Clock.syste
                 LineDraft(opening, -amount, id = old.firstOrNull { it.bucketId == opening }?.id),
             ),
         )
-        if (existingId == null) createInTx(draft) else updateInTx(existingId, draft).let { existingId }
+        return if (existingId == null) createInTx(draft) else updateInTx(existingId, draft).let { existingId }
     }
 
     /**
@@ -633,6 +711,8 @@ class Ledger(private val db: AppDatabase, private val clock: Clock = Clock.syste
 
     companion object {
         const val INR = "INR"
+        private val LAST4 = Regex("\\d{4}")
+        private const val LAST4_PROBLEM = "Last four digits must be exactly four digits"
         const val BIN_DAYS = 30L
         const val OPENING_TITLE = "Opening balance"
         const val ADJUSTMENT_TITLE = "Balance adjustment"

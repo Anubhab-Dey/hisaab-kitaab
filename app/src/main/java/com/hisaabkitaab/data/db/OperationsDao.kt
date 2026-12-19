@@ -201,6 +201,23 @@ interface OperationsDao {
     @Query("SELECT * FROM tag WHERE id = :id")
     suspend fun tag(id: Long): Tag?
 
+    // --- Names and details (thread 7). Only the ledger writer calls these. ------------------
+
+    @Query("UPDATE bucket SET name = :name WHERE id = :id")
+    suspend fun renameBucket(id: Long, name: String)
+
+    @Query("UPDATE account SET type = :type, in_net_worth = :inNetWorth, last4 = :last4, note = :note WHERE bucket_id = :id")
+    suspend fun updateAccount(id: Long, type: AccountType, inNetWorth: Boolean, last4: String?, note: String?)
+
+    @Query("UPDATE category SET icon = :icon, colour = :colour WHERE bucket_id = :id")
+    suspend fun updateCategoryLook(id: Long, icon: String?, colour: String?)
+
+    @Query("UPDATE person SET note = :note WHERE bucket_id = :id")
+    suspend fun updatePersonNote(id: Long, note: String?)
+
+    @Query("UPDATE tag SET name = :name WHERE id = :id")
+    suspend fun renameTag(id: Long, name: String)
+
     @Query("UPDATE category SET parent_id = :parentId WHERE bucket_id IN (:ids)")
     suspend fun setCategoryParent(ids: Collection<Long>, parentId: Long?)
 

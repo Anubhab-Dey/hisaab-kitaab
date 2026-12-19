@@ -130,18 +130,6 @@ fun TransactionsScreen(
 }
 
 @Composable
-fun PeopleScreen() {
-    Column(Modifier.fillMaxSize()) {
-        TabTopBar("People")
-        EmptyState(
-            icon = HkIcons.People,
-            title = "No one here yet",
-            body = "Add someone to a transaction, like a friend you shared a bill with, and they show up here with what is between you.",
-        )
-    }
-}
-
-@Composable
 fun MoreScreen(
     onOpen: (Route) -> Unit,
     versionName: String,
@@ -154,8 +142,8 @@ fun MoreScreen(
             verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
             MenuSection("Make it yours") {
-                MenuRow(HkIcons.Card, "Accounts", "Bank, cash, cards, wallets") { onOpen(Route.Later(LaterFeature.ACCOUNTS)) }
-                MenuRow(HkIcons.Tag, "Categories and tags", "Yours to name, merge, hide") { onOpen(Route.Later(LaterFeature.CATEGORIES)) }
+                MenuRow(HkIcons.Card, "Accounts", "Bank, cash, cards, wallets") { onOpen(Route.Accounts) }
+                MenuRow(HkIcons.Tag, "Categories and tags", "Yours to name, merge, hide") { onOpen(Route.Categories) }
             }
             MenuSection("Your data") {
                 MenuRow(HkIcons.Backup, "Back up to a file", "Everything, settings too") { onOpen(Route.Later(LaterFeature.BACKUP)) }

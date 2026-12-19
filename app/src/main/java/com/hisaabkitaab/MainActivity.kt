@@ -79,6 +79,7 @@ class MainActivity : ComponentActivity() {
                 showDesignPreview = BuildConfig.DEBUG,
                 entryData = services.entries,
                 txnData = services.txns,
+                manageData = services.manage,
             )
         }
     }

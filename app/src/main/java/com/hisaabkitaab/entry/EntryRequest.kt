@@ -22,6 +22,11 @@ sealed interface EntryRequest {
         override val code get() = "refund:$purchaseId"
     }
 
+    /** A repayment with this person, from their page in the People tab. */
+    data class PayBack(val personId: Long) : EntryRequest {
+        override val code get() = "payback:$personId"
+    }
+
     companion object {
         fun decode(code: String?): EntryRequest? {
             if (code == null) return null
@@ -31,6 +36,7 @@ sealed interface EntryRequest {
                 "edit" -> Edit(id)
                 "refund" -> RefundOf(id)
                 "copy" -> CopyOf(id)
+                "payback" -> PayBack(id)
                 else -> null
             }
         }

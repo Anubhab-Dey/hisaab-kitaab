@@ -61,7 +61,18 @@ import com.hisaabkitaab.ui.screens.DesignPreviewScreen
 import com.hisaabkitaab.ui.screens.HomeScreen
 import com.hisaabkitaab.ui.screens.LaterScreen
 import com.hisaabkitaab.ui.screens.MoreScreen
-import com.hisaabkitaab.ui.screens.PeopleScreen
+import com.hisaabkitaab.manage.ManageData
+import com.hisaabkitaab.ui.manage.AccountEditScreen
+import com.hisaabkitaab.ui.manage.AccountScreen
+import com.hisaabkitaab.ui.manage.AccountsScreen
+import com.hisaabkitaab.ui.manage.CategoriesScreen
+import com.hisaabkitaab.ui.manage.CategoryScreen
+import com.hisaabkitaab.ui.manage.MoveSomeScreen
+import com.hisaabkitaab.ui.manage.PeopleScreen
+import com.hisaabkitaab.ui.manage.PersonEditScreen
+import com.hisaabkitaab.ui.manage.PersonScreen
+import com.hisaabkitaab.ui.manage.TagScreen
+import com.hisaabkitaab.ui.manage.TxnsOfScreen
 import com.hisaabkitaab.ui.screens.TransactionsScreen
 import com.hisaabkitaab.ui.theme.HkTheme
 
@@ -91,6 +102,7 @@ fun AppShell(
     showDesignPreview: Boolean,
     entryData: EntryData? = null,
     txnData: TxnData? = null,
+    manageData: ManageData? = null,
 ) {
     var nav by rememberSaveable(stateSaver = navSaver) { mutableStateOf(NavState()) }
     // Why the add and edit sheet is open ("new", "edit:12"...), or null when it is closed.
@@ -195,6 +207,7 @@ fun AppShell(
                         versionName = versionName,
                         showDesignPreview = showDesignPreview,
                         txnData = txnData,
+                        manageData = manageData,
                         onEntry = { entryCode = it.code },
                     )
                 }
@@ -229,13 +242,15 @@ private fun Screen(
     versionName: String,
     showDesignPreview: Boolean,
     txnData: TxnData?,
+    manageData: ManageData?,
     onEntry: (EntryRequest) -> Unit,
 ) {
+    val openTxn: (Long) -> Unit = { onOpen(Route.TxnDetail(it)) }
     when (route) {
         is Route.Root -> when (route.tab) {
             Tab.HOME -> HomeScreen(settings.calendar, onOpen)
             Tab.TRANSACTIONS -> TransactionsScreen(onOpen, txnData, settings.calendar)
-            Tab.PEOPLE -> PeopleScreen()
+            Tab.PEOPLE -> PeopleScreen(manageData, onOpen)
             Tab.MORE -> MoreScreen(onOpen, versionName, showDesignPreview)
         }
         Route.Appearance -> AppearanceScreen(settings.theme, onThemeChange, onBack)
@@ -243,6 +258,16 @@ private fun Screen(
         is Route.Later -> LaterScreen(route.feature, onBack)
         Route.Search -> SearchScreen(txnData, settings.calendar, onBack, onOpenTxn = { onOpen(Route.TxnDetail(it)) })
         Route.Bin -> BinScreen(txnData, onBack, onOpenTxn = { onOpen(Route.TxnDetail(it)) })
+        Route.Accounts -> AccountsScreen(manageData, onBack, onOpen)
+        is Route.Account -> AccountScreen(route.id, manageData, onBack, onOpen)
+        is Route.AccountEdit -> AccountEditScreen(route.id, manageData, onBack)
+        Route.Categories -> CategoriesScreen(manageData, onBack, onOpen, settings.calendar)
+        is Route.Category -> CategoryScreen(route.id, manageData, onBack, onOpen, settings.calendar)
+        is Route.TagPage -> TagScreen(route.id, manageData, onBack, onOpen)
+        is Route.Person -> PersonScreen(route.id, manageData, onBack, onOpen, onPayBack = { onEntry(EntryRequest.PayBack(it)) })
+        is Route.PersonEdit -> PersonEditScreen(route.id, manageData, onBack)
+        is Route.MoveSome -> MoveSomeScreen(route.tag, route.id, manageData, onBack)
+        is Route.TxnsOf -> TxnsOfScreen(route.tag, route.id, txnData, settings.calendar, onBack, openTxn)
         is Route.TxnDetail -> TxnDetailScreen(
             txnId = route.txnId,
             data = txnData,

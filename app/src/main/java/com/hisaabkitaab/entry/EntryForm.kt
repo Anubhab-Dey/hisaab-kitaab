@@ -335,6 +335,25 @@ data class EntryForm(
             )
         }
 
+        /**
+         * A repayment with [personId], started from their page: when they owe you (or nothing is
+         * owed) the money comes from them into [accountId]; when you owe them it goes from
+         * [accountId] to them. The amount starts as what is owed, and can be changed.
+         */
+        fun payBackFor(personId: Long, personBalance: Long, accountId: Long?, date: LocalDate): EntryForm {
+            val theyPay = personBalance >= 0
+            val person = Part(personId)
+            val account = Part(accountId)
+            return EntryForm(
+                mode = EntryMode.TRANSFER,
+                date = date,
+                amountText = if (personBalance != 0L) plainAmount(kotlin.math.abs(personBalance)) else "",
+                from = listOf(if (theyPay) person else account),
+                to = listOf(if (theyPay) account else person),
+                payBack = true,
+            )
+        }
+
         /** Paise as calculator text: 125000 is "1250", 125050 is "1250.50". */
         fun plainAmount(paise: Long): String {
             require(paise >= 0) { "Amount text is never negative" }

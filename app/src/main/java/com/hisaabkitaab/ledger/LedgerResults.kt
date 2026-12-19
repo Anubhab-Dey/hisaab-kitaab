@@ -69,3 +69,28 @@ data class EntrySave(
     val refundOf: Long? = null,
     val attachmentIds: Set<Long> = emptySet(),
 )
+
+/** An opening balance to set: positive is money in the account, or a person owing you. Zero removes it. */
+data class OpeningChange(val amount: Long, val onDate: LocalDate)
+
+/**
+ * An account to add ([id] null) or change, for [Ledger.saveAccount]. [opening] null leaves the
+ * opening balance as it is.
+ */
+data class AccountSave(
+    val id: Long? = null,
+    val name: String,
+    val type: com.hisaabkitaab.data.db.AccountType,
+    val inNetWorth: Boolean = true,
+    val last4: String? = null,
+    val note: String? = null,
+    val opening: OpeningChange? = null,
+)
+
+/** A person to add ([id] null) or change, for [Ledger.savePerson]. */
+data class PersonSave(
+    val id: Long? = null,
+    val name: String,
+    val note: String? = null,
+    val opening: OpeningChange? = null,
+)
