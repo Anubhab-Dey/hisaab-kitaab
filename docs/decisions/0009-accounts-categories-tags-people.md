@@ -12,6 +12,13 @@ balance, history). Also the time picker thread 5 left out of the add sheet. Sche
   `LaterFeature.CATEGORIES` are gone. `AppShellTest.laterScreensSayWhatIsComing` opened Accounts
   as its example of a screen still to come; it now opens "Back up to a file" (thread 8), scrolled
   to first as the Appearance test already does. What it checks is unchanged.
+- **`AddSheetTest.aPurchasePartlyForAFriend` waits for the part-amount sheet to settle**
+  before pressing its keys (new shared helper `waitStill` in `SheetWaits.kt`). It has flaked on
+  the API 26 emulator since thread 5 (main at b16a9df, and twice on this branch): its taps landed
+  while the sheet was still sliding in, the amount came out wrong, and Save then stayed open.
+  Nothing it presses or checks changed; the new screen tests use the same wait.
+- **Tapping an opening amount puts the keyboard away** before the calculator sheet opens, so the
+  keyboard can't cover the keys (on API 26 it did, and a test's tap was refused).
 - **The People tab lists people** when there is data. Its empty state (text unchanged) still
   shows when there is no one, and when the shell has no data, as in the shell's own tests.
 - **The add sheet shows a time chip** ("Add time") next to the date. Untimed stays the default,

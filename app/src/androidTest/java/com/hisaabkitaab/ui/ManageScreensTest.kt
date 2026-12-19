@@ -1,11 +1,11 @@
 package com.hisaabkitaab.ui
 
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
-import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -61,20 +61,9 @@ class ManageScreensTest {
 
     /** Presses calculator keys. The reconcile sheet scrolls; the amount sheet does not. */
     private fun keys(vararg spoken: String, scroll: Boolean = true) = spoken.forEach {
-        if (!scroll) waitStill(it)
+        if (!scroll) compose.waitStill(hasContentDescription(it))
         val key = compose.onNodeWithContentDescription(it)
         (if (scroll) key.performScrollTo() else key).performClick()
-    }
-
-    /** Waits until a sheet has finished sliding in, so a tap lands where the key is (API 26 refused one mid-slide). */
-    private fun waitStill(description: String) {
-        var last: androidx.compose.ui.geometry.Rect? = null
-        compose.waitUntil(5_000) {
-            val now = compose.onAllNodesWithContentDescription(description).fetchSemanticsNodes().singleOrNull()?.boundsInWindow
-            val still = now != null && now == last
-            last = now
-            still
-        }
     }
 
     private fun openMore(row: String) {

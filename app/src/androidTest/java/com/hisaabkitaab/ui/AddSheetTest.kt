@@ -123,6 +123,7 @@ class AddSheetTest {
         pick("Shantanu")
         // Parts without an amount share the rest: card, Shopping, Shantanu. Type Shantanu's ₹2,000.
         compose.onAllNodes(hasText("share") and hasAnyAncestor(hasTestTag("parts")))[2].performScrollTo().performClick()
+        compose.waitStill(hasContentDescription("2") and hasAnyAncestor(hasTestTag("part-amount")))
         listOf("2", "0", "0", "0").forEach { inside("part-amount", hasContentDescription(it)).performClick() }
         inside("part-amount", hasText("Done")).performClick()
         save()

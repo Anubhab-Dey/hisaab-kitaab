@@ -29,6 +29,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
@@ -116,6 +117,8 @@ fun OpeningBalanceCard(
     today: LocalDate,
 ) {
     var typing by rememberSaveable { mutableStateOf(false) }
+    // The calculator sheet replaces the keyboard: put the keyboard away so it can't cover the keys.
+    val focus = LocalFocusManager.current
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         SectionHeader(title)
         HkCard(contentPadding = PaddingValues(16.dp)) {
@@ -128,7 +131,7 @@ fun OpeningBalanceCard(
                 val paise = Calculator.preview(input.text)
                 val spoken = if (input.text.isBlank()) "Opening amount, none" else "Opening amount, " + (paise?.let(AmountSpeech::spoken) ?: input.text)
                 Row(
-                    Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { typing = true }
+                    Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { focus.clearFocus(); typing = true }
                         .semantics(mergeDescendants = true) { contentDescription = spoken },
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
