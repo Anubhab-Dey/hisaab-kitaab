@@ -1,8 +1,10 @@
 package com.hisaabkitaab.backup
 
 import com.hisaabkitaab.data.AppData
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import java.io.InputStream
 import java.io.OutputStream
 import java.time.Clock
@@ -54,7 +56,11 @@ class AppDataCare(
 
     override fun suggestedFileName(): String = BackupFormat.suggestedFileName(clock.millis(), zone())
 
-    override suspend fun backup(out: OutputStream): BackupManifest = data.backup(out)
+    // Backup, restore, undo and delete run to the end even if the screen that started them goes
+    // away (Back pressed while working): stopping one half-way, after the files were swapped but
+    // before the new database is open, would leave the app on a closed database.
+
+    override suspend fun backup(out: OutputStream): BackupManifest = withContext(NonCancellable) { data.backup(out) }
 
     override suspend fun preview(input: InputStream): RestorePreview = lock.withLock {
         pending?.let { data.discard(it) }
@@ -67,7 +73,7 @@ class AppDataCare(
     override suspend fun restorePreviewed() = lock.withLock {
         val p = pending ?: throw RestoreException(RestoreProblem.CouldNotSwap("Choose the backup again."))
         pending = null
-        data.restore(p)
+        withContext(NonCancellable) { data.restore(p) }
     }
 
     override suspend fun discardPreviewed() = lock.withLock {
@@ -77,11 +83,11 @@ class AppDataCare(
 
     override val canUndoRestore: Boolean get() = data.hasBeforeRestoreCopy
 
-    override suspend fun undoRestore(): Boolean = data.undoRestore()
+    override suspend fun undoRestore(): Boolean = withContext(NonCancellable) { data.undoRestore() }
 
     override suspend fun deleteEverything() = lock.withLock {
         pending?.let { data.discard(it) }
         pending = null
-        data.deleteEverything()
+        withContext(NonCancellable) { data.deleteEverything() }
     }
 }

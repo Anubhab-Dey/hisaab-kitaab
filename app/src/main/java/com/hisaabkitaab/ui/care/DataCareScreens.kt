@@ -47,6 +47,7 @@ import com.hisaabkitaab.ui.icons.HkIcons
 import com.hisaabkitaab.ui.nav.Route
 import com.hisaabkitaab.ui.theme.HkTheme
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.Instant
@@ -146,10 +147,11 @@ fun BackupScreen(care: DataCare?, onBack: () -> Unit) {
         state = BackupState.Working
         scope.launch {
             state = try {
-                val manifest = withContext(Dispatchers.IO) { target.open().use { care.backup(it) } }
+                // Not stopped by leaving the screen, so the file is never left half-written.
+                val manifest = withContext(Dispatchers.IO + NonCancellable) { target.open().use { care.backup(it) } }
                 BackupState.Done(manifest)
             } catch (e: Exception) {
-                withContext(Dispatchers.IO) { target.delete() }
+                withContext(Dispatchers.IO + NonCancellable) { target.delete() }
                 BackupState.Failed(
                     if (e is BackupException) e.message.orEmpty()
                     else "The backup could not be saved there, so nothing was kept. ${e.message.orEmpty()}".trim(),
