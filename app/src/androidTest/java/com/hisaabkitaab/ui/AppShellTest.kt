@@ -79,7 +79,7 @@ class AppShellTest {
         }
         compose.onNodeWithText("= ₹570.00").assertExists()
         compose.onNodeWithContentDescription("equals 570 rupees").assertExists()
-        compose.onNodeWithContentDescription("Close").performClick()
+        compose.onNodeWithContentDescription("Close").assertIsDisplayed().performClick()
         compose.waitUntil(5_000) { compose.onAllNodes(hasText("New transaction")).fetchSemanticsNodes().isEmpty() }
     }
 

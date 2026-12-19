@@ -51,20 +51,21 @@ fun AddSheet(onDismiss: () -> Unit) {
     var amount by rememberSaveable { mutableStateOf("") }
     var dateEpochDay by rememberSaveable { mutableLongStateOf(LocalDate.now().toEpochDay()) }
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet) {
+        // The header stays put while the rest scrolls, so Close and Save are always in reach.
+        Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onDismiss) { Icon(HkIcons.Close, contentDescription = "Close") }
+            Text(
+                "New transaction",
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.weight(1f).semantics { heading() },
+            )
+            Button(onClick = {}, enabled = false) { Text("Save") }
+        }
         Column(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding()
-                .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onDismiss) { Icon(HkIcons.Close, contentDescription = "Close") }
-                Text(
-                    "New transaction",
-                    style = MaterialTheme.typography.titleLarge,
-                    modifier = Modifier.weight(1f).semantics { heading() },
-                )
-                Button(onClick = {}, enabled = false) { Text("Save") }
-            }
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                 KINDS.forEachIndexed { i, label ->
                     SegmentedButton(
