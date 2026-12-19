@@ -1,0 +1,97 @@
+package com.hisaabkitaab.app
+
+import android.content.Context
+import android.util.Log
+import androidx.core.content.edit
+import com.hisaabkitaab.data.AppData
+import com.hisaabkitaab.settings.SettingsStore
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+
+/** The app's long-lived parts, made once the data has opened. */
+class AppServices(val data: AppData, val settings: SettingsStore, val upkeep: DailyUpkeep)
+
+/** Whether the app's data is open yet. */
+sealed interface StartState {
+    data object Opening : StartState
+    data class Ready(val services: AppServices) : StartState
+    data class Failed(val message: String) : StartState
+}
+
+/**
+ * Opens the user's data once per process, off the main thread, and hands the parts to the
+ * screens. [AppData.open] rolls back a restore that was cut off before anything reads the data.
+ */
+class AppContainer(context: Context) {
+    private val appContext = context.applicationContext
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    private val _state = MutableStateFlow<StartState>(StartState.Opening)
+    val state: StateFlow<StartState> = _state.asStateFlow()
+
+    private val startLock = Mutex()
+    private var confirmed = false
+    private val upkeepLock = Mutex()
+
+    init {
+        scope.launch {
+            _state.value = try {
+                val data = AppData.open(appContext)
+                val upkeep = DailyUpkeep(data, PrefsUpkeepClockStore(appContext))
+                StartState.Ready(AppServices(data, SettingsStore(data.database), upkeep))
+            } catch (e: Exception) {
+                StartState.Failed(e.message ?: e.javaClass.simpleName)
+            }
+        }
+    }
+
+    /**
+     * Called once the first screen has drawn: the start went well, so the copy of the data kept
+     * from before the last restore can go ([AppData.confirmStarted]). Only once per process.
+     */
+    suspend fun confirmStarted(services: AppServices) = startLock.withLock {
+        if (confirmed) return@withLock
+        services.data.confirmStarted()
+        confirmed = true
+    }
+
+    /**
+     * Runs the daily upkeep in the background if it is due. Safe to call often (every time the
+     * app comes to the front); runs never overlap, and a failure only waits for the next try.
+     */
+    fun runUpkeepIfDue() {
+        val services = (state.value as? StartState.Ready)?.services ?: return
+        scope.launch {
+            if (!upkeepLock.tryLock()) return@launch
+            try {
+                services.upkeep.runIfDue()
+            } catch (e: Exception) {
+                Log.w("HisaabKitaab", "Daily upkeep did not finish; it will try again next time", e)
+            } finally {
+                upkeepLock.unlock()
+            }
+        }
+    }
+}
+
+private class PrefsUpkeepClockStore(context: Context) : UpkeepClockStore {
+    private val prefs = context.getSharedPreferences("device", Context.MODE_PRIVATE)
+
+    override fun lastRunMillis(): Long? =
+        if (prefs.contains(KEY)) prefs.getLong(KEY, 0L) else null
+
+    override fun setLastRunMillis(millis: Long) {
+        prefs.edit { putLong(KEY, millis) }
+    }
+
+    private companion object {
+        const val KEY = "upkeep_last_run"
+    }
+}

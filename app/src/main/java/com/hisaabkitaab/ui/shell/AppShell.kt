@@ -1,0 +1,173 @@
+package com.hisaabkitaab.ui.shell
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
+import com.hisaabkitaab.settings.AppSettings
+import com.hisaabkitaab.settings.ThemeChoice
+import com.hisaabkitaab.ui.icons.HkIcons
+import com.hisaabkitaab.ui.nav.NavState
+import com.hisaabkitaab.ui.nav.Route
+import com.hisaabkitaab.ui.nav.Tab
+import com.hisaabkitaab.ui.screens.AddSheet
+import com.hisaabkitaab.ui.screens.AppearanceScreen
+import com.hisaabkitaab.ui.screens.DesignPreviewScreen
+import com.hisaabkitaab.ui.screens.HomeScreen
+import com.hisaabkitaab.ui.screens.LaterScreen
+import com.hisaabkitaab.ui.screens.MoreScreen
+import com.hisaabkitaab.ui.screens.PeopleScreen
+import com.hisaabkitaab.ui.screens.TransactionsScreen
+import com.hisaabkitaab.ui.theme.HkTheme
+
+private data class TabItem(val tab: Tab, val label: String, val icon: ImageVector)
+
+private val TABS = listOf(
+    TabItem(Tab.HOME, "Home", HkIcons.Home),
+    TabItem(Tab.TRANSACTIONS, "Transactions", HkIcons.List),
+    TabItem(Tab.PEOPLE, "People", HkIcons.People),
+    TabItem(Tab.MORE, "More", HkIcons.More),
+)
+
+/** Tabs whose root screen shows the Add button. More is for settings, so it has none. */
+private val TABS_WITH_ADD = setOf(Tab.HOME, Tab.TRANSACTIONS, Tab.PEOPLE)
+
+private val navSaver = Saver<NavState, String>(save = { it.encode() }, restore = { NavState.decode(it) })
+
+/**
+ * The app's frame: bottom bar, the Add button, and the screen of the current tab. Each tab keeps
+ * its own back stack and each screen keeps its scroll and inputs while you are elsewhere.
+ */
+@Composable
+fun AppShell(
+    settings: AppSettings,
+    onThemeChange: (ThemeChoice) -> Unit,
+    versionName: String,
+    showDesignPreview: Boolean,
+) {
+    var nav by rememberSaveable(stateSaver = navSaver) { mutableStateOf(NavState()) }
+    var adding by rememberSaveable { mutableStateOf(false) }
+    val screenStates = rememberSaveableStateHolder()
+
+    fun go(next: NavState) {
+        // Forget the saved state of screens that left every back stack.
+        val keep = next.entryKeys()
+        nav.entryKeys().filter { it !in keep }.forEach(screenStates::removeState)
+        nav = next
+    }
+
+    BackHandler(enabled = nav.back() != null) { nav.back()?.let(::go) }
+
+    Scaffold(
+        bottomBar = {
+            if (nav.atTabRoot) {
+                NavigationBar(containerColor = HkTheme.colors.navBar) {
+                    TABS.forEach { item ->
+                        val selected = nav.tab == item.tab
+                        NavigationBarItem(
+                            selected = selected,
+                            onClick = { go(nav.selectTab(item.tab)) },
+                            icon = { Icon(item.icon, contentDescription = null) },
+                            label = {
+                                Text(item.label, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
+                            },
+                            colors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                selectedTextColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                                unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            ),
+                        )
+                    }
+                }
+            }
+        },
+        floatingActionButton = {
+            if (nav.atTabRoot && nav.tab in TABS_WITH_ADD) {
+                ExtendedFloatingActionButton(
+                    onClick = { adding = true },
+                    icon = { Icon(HkIcons.Add, contentDescription = null) },
+                    text = { Text("Add", fontWeight = FontWeight.Bold) },
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                )
+            }
+        },
+    ) { padding ->
+        Box(Modifier.fillMaxSize().padding(padding)) {
+            val entryKey = nav.currentEntryKey()
+            AnimatedContent(
+                targetState = entryKey to nav.current,
+                transitionSpec = { fadeIn() togetherWith fadeOut() },
+                contentKey = { it.first },
+                label = "screen",
+            ) { (key, route) ->
+                screenStates.SaveableStateProvider(key) {
+                    Screen(
+                        route = route,
+                        settings = settings,
+                        onOpen = { go(nav.push(it)) },
+                        onBack = { nav.back()?.let(::go) },
+                        onThemeChange = onThemeChange,
+                        versionName = versionName,
+                        showDesignPreview = showDesignPreview,
+                    )
+                }
+            }
+        }
+    }
+
+    if (adding) AddSheet(onDismiss = { adding = false })
+}
+
+@Composable
+private fun Screen(
+    route: Route,
+    settings: AppSettings,
+    onOpen: (Route) -> Unit,
+    onBack: () -> Unit,
+    onThemeChange: (ThemeChoice) -> Unit,
+    versionName: String,
+    showDesignPreview: Boolean,
+) {
+    when (route) {
+        is Route.Root -> when (route.tab) {
+            Tab.HOME -> HomeScreen(settings.calendar, onOpen)
+            Tab.TRANSACTIONS -> TransactionsScreen(onOpen)
+            Tab.PEOPLE -> PeopleScreen()
+            Tab.MORE -> MoreScreen(onOpen, versionName, showDesignPreview)
+        }
+        Route.Appearance -> AppearanceScreen(settings.theme, onThemeChange, onBack)
+        Route.DesignPreview -> DesignPreviewScreen(onBack)
+        is Route.Later -> LaterScreen(route.feature, onBack)
+    }
+}
+
+/** A key per screen in every stack ("more/1/appearance"), for its saved state. */
+private fun NavState.entryKeys(): Set<String> =
+    stacks.flatMap { (tab, stack) -> stack.mapIndexed { i, r -> "${tab.code}/$i/${r.key}" } }.toSet()
+
+private fun NavState.currentEntryKey(): String = "${tab.code}/${stack.lastIndex}/${current.key}"

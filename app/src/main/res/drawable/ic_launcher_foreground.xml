@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Placeholder icon: a simple ledger book. -->
+<!-- A ledger book in the app's mint on its dark ground. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path android:fillColor="#3E5C50" android:pathData="M36,32h36a4,4 0,0 1,4 4v36a4,4 0,0 1,-4 4h-36z" />
-    <path android:fillColor="#F4EFE6" android:pathData="M44,44h24v3h-24zM44,52h24v3h-24zM44,60h16v3h-16z" />
+    <path android:fillColor="#8FD9BE" android:pathData="M38,32h32a4,4 0,0 1,4 4v36a4,4 0,0 1,-4 4h-32a4,4 0,0 1,-4 -4v-36a4,4 0,0 1,4 -4z" />
+    <path android:fillColor="#1E3B32" android:pathData="M34,36h6v36h-6z" />
+    <path android:fillColor="#0F1312" android:pathData="M46,44h20v3h-20zM46,52h20v3h-20zM46,60h13v3h-13z" />
 </vector>

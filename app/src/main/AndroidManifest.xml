@@ -3,6 +3,7 @@
 
     <!-- Fully offline: the app asks for no permissions, not even INTERNET. -->
     <application
+        android:name=".app.HisaabApp"
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"

@@ -1,3 +1,6 @@
 <resources>
-    <style name="Theme.HisaabKitaab" parent="android:Theme.Material.Light.NoActionBar" />
+    <!-- Only the window before Compose draws: dark, to match the default theme with no flash. -->
+    <style name="Theme.HisaabKitaab" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/window_background</item>
+    </style>
 </resources>

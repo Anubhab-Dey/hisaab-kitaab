@@ -1,3 +1,5 @@
 <resources>
-    <color name="ic_launcher_background">#F4EFE6</color>
+    <!-- Launcher icon and the window behind the first frame (the app is dark by default). -->
+    <color name="ic_launcher_background">#0F1312</color>
+    <color name="window_background">#0F1312</color>
 </resources>

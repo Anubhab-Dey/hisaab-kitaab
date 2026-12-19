@@ -29,6 +29,7 @@ import com.hisaabkitaab.data.db.ReceiptsDao
 import com.hisaabkitaab.data.db.Reconciliation
 import com.hisaabkitaab.data.db.SchemaExtras
 import com.hisaabkitaab.data.db.Setting
+import com.hisaabkitaab.data.db.SettingsDao
 import com.hisaabkitaab.data.db.SystemDetail
 import com.hisaabkitaab.data.db.Tag
 import com.hisaabkitaab.data.db.Template
@@ -67,6 +68,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun healthDao(): HealthDao
     abstract fun operationsDao(): OperationsDao
     abstract fun receiptsDao(): ReceiptsDao
+    abstract fun settingsDao(): SettingsDao
 
     companion object {
         const val FILE_NAME = "hisaab-kitaab.db"
