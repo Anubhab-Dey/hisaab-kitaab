@@ -17,10 +17,14 @@ balance, history). Also the time picker thread 5 left out of the add sheet. Sche
   `tapWhenStill` (`SheetWaits.kt`), and `save()` says what the sheet showed if it stays open.
   What each test presses and checks is unchanged. Why: on the API 26 emulator these tests have
   failed now and then since thread 5 (main at b16a9df; three different steps on this branch),
-  each time because a tap landed while a bottom sheet was still sliding in or moving up with the
-  keyboard, so it missed or hit the wrong key. The new screen tests use the same waits.
+  each time because a tap landed while a bottom sheet (its own window) was still being placed,
+  so it missed: one report showed a picker closed without its choice. `tapWhenStill` waits until
+  the target has kept its place on screen for 250 ms. The new screen tests use the same waits.
 - **Tapping an opening amount puts the keyboard away** before the calculator sheet opens, so the
   keyboard can't cover the keys (on API 26 it did, and a test's tap was refused).
+- **The add sheet no longer loses what was typed while it loaded its suggestions.** The "last
+  account" fill-in used the form as it was when the sheet opened, so on a slow phone an amount or
+  choice made in that moment could be wiped. It now fills in on the form as it is.
 - **The People tab lists people** when there is data. Its empty state (text unchanged) still
   shows when there is no one, and when the shell has no data, as in the shell's own tests.
 - **The add sheet shows a time chip** ("Add time") next to the date. Untimed stays the default,

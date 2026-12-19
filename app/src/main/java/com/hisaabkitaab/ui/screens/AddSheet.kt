@@ -256,11 +256,13 @@ fun AddSheet(
         if (data == null) return@LaunchedEffect
         suggestions = try { data.suggestions(f.mode, f.refund) } catch (_: Exception) { Suggestions() }
         // A new entry starts on the account used last time, so the common case is three taps.
+        // Read the form again: the person may have typed or picked while the suggestions loaded.
         val account = suggestions.account
-        val side = f.moneySide
-        val parts = f.parts(side)
-        if (f.txnId == null && account != null && parts.size == 1 && parts[0].bucketId == null) {
-            form = f.withPart(side, 0, parts[0].copy(bucketId = account))
+        val now = form ?: return@LaunchedEffect
+        val side = now.moneySide
+        val parts = now.parts(side)
+        if (now.txnId == null && now.mode == f.mode && account != null && parts.size == 1 && parts[0].bucketId == null) {
+            form = now.withPart(side, 0, parts[0].copy(bucketId = account))
         }
     }
     val attachmentIds = form?.attachmentIds
