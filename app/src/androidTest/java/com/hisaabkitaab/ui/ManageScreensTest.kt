@@ -1,7 +1,6 @@
 package com.hisaabkitaab.ui
 
 import androidx.activity.ComponentActivity
-import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -61,7 +60,6 @@ class ManageScreensTest {
 
     /** Presses calculator keys. The reconcile sheet scrolls; the amount sheet does not. */
     private fun keys(vararg spoken: String, scroll: Boolean = true) = spoken.forEach {
-        if (!scroll) compose.waitStill(hasContentDescription(it))
         val key = compose.onNodeWithContentDescription(it)
         (if (scroll) key.performScrollTo() else key).performClick()
     }

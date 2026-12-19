@@ -69,39 +69,17 @@ class AddSheetTest {
 
     /** Presses keys on the sheet's own keypad. */
     private fun type(vararg keys: String) = keys.forEach {
-        val key = hasContentDescription(it) and !hasAnyAncestor(hasTestTag("part-amount"))
-        compose.onNode(key).performScrollTo()
-        compose.tapWhenStill(key)
+        compose.onNode(hasContentDescription(it) and !hasAnyAncestor(hasTestTag("part-amount"))).performScrollTo().performClick()
     }
 
     private fun pick(name: String) {
         compose.waitUntil(5_000) { compose.onAllNodes(hasText(name) and hasAnyAncestor(hasTestTag("picker"))).fetchSemanticsNodes().isNotEmpty() }
-        val before = shown()
-        compose.tapWhenStill(hasText(name) and hasAnyAncestor(hasTestTag("picker")))
-        compose.waitForIdle()
-        trail += "pick $name: before $before; after ${shown()}"
+        inside("picker", hasText(name)).performClick()
     }
-
-    /** Steps taken, for the failure message. */
-    private val trail = mutableListOf<String>()
-
-    /** Every text and description on screen. */
-    private fun shown(): List<String> =
-        compose.onAllNodes(SemanticsMatcher("anything") { true }, useUnmergedTree = true).fetchSemanticsNodes()
-            .mapNotNull { n ->
-                val t = n.config.getOrElseNullable(androidx.compose.ui.semantics.SemanticsProperties.Text) { null }?.joinToString { it.text }
-                val d = n.config.getOrElseNullable(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription) { null }?.joinToString()
-                listOfNotNull(t, d).joinToString(" / ").ifBlank { null }
-            }
 
     private fun save() {
         compose.onNodeWithText("Save").performClick()
-        try {
-            compose.waitUntil(10_000) { compose.onAllNodes(hasText("New transaction") or hasText("Edit transaction")).fetchSemanticsNodes().isEmpty() }
-        } catch (e: Throwable) {
-            // Say what the sheet showed, so a failure on a slow emulator can be read from the report.
-            throw AssertionError("The sheet stayed open after Save. On screen: ${shown()}\nSteps: ${trail.joinToString("\n")}", e)
-        }
+        compose.waitUntil(10_000) { compose.onAllNodes(hasText("New transaction") or hasText("Edit transaction")).fetchSemanticsNodes().isEmpty() }
     }
 
     private fun lines(txnId: Long) = runBlocking { f.ledger.draftOf(txnId).lines.map { it.bucketId to it.amount } }
@@ -145,7 +123,7 @@ class AddSheetTest {
         pick("Shantanu")
         // Parts without an amount share the rest: card, Shopping, Shantanu. Type Shantanu's ₹2,000.
         compose.onAllNodes(hasText("share") and hasAnyAncestor(hasTestTag("parts")))[2].performScrollTo().performClick()
-        listOf("2", "0", "0", "0").forEach { compose.tapWhenStill(hasContentDescription(it) and hasAnyAncestor(hasTestTag("part-amount"))) }
+        listOf("2", "0", "0", "0").forEach { inside("part-amount", hasContentDescription(it)).performClick() }
         inside("part-amount", hasText("Done")).performClick()
         save()
         assertEquals(
@@ -181,8 +159,8 @@ class AddSheetTest {
         pick("SBI savings")
         compose.onNodeWithContentDescription("To, not chosen").performScrollTo().performClick()
         compose.onNodeWithText("Search or add").performTextInput("Paytm")
-        compose.tapWhenStill(hasText("Add “Paytm” as a new account") and hasAnyAncestor(hasTestTag("picker")))
-        compose.tapWhenStill(hasText("Wallet") and hasAnyAncestor(isDialog()))
+        inside("picker", hasText("Add “Paytm” as a new account")).performClick()
+        compose.onNode(hasText("Wallet") and hasAnyAncestor(isDialog())).performClick()
         compose.onNodeWithText("Add account").performClick()
         compose.waitUntil(5_000) { compose.onAllNodes(hasContentDescription("To, Paytm")).fetchSemanticsNodes().isNotEmpty() }
         save()

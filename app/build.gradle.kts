@@ -20,7 +20,7 @@ android {
 
     defaultConfig {
         applicationId = "com.hisaabkitaab"
-        minSdk = 26 // Android 8.0
+        minSdk = 29 // Android 10 (decision 0010)
         targetSdk = 36
         // CI passes the run number so every build installs over the previous one.
         versionCode = (System.getenv("HK_VERSION_CODE") ?: "1").toInt()
