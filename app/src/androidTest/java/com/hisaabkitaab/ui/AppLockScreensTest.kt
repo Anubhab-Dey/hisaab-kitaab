@@ -5,6 +5,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -57,9 +58,13 @@ class AppLockScreensTest {
         lock.start()
     }
 
+    /**
+     * The in-memory database is not closed here: the screens are still on and reading it until the
+     * rule ends the activity, and closing it under them failed a run on API 29 ("connection is
+     * closed" in ManageDao.opening). ManageScreensTest leaves it open for the same reason.
+     */
     @After fun tearDown() {
         scope.cancel()
-        f.close()
     }
 
     private fun waitFor(text: String) =
@@ -144,6 +149,8 @@ class AppLockScreensTest {
         showShell()
         openAccounts()
         compose.onNodeWithText("SBI savings").performScrollTo().performClick()
+        // The pencil appears once the account page has read its data (API 35 run 50521332408 clicked before that).
+        compose.waitUntil(10_000) { compose.onAllNodes(hasContentDescription("Edit account")).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithContentDescription("Edit account").performClick()
         waitFor("Edit account")
         compose.onNodeWithText("Private").performScrollTo().performClick()
