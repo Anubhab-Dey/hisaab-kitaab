@@ -95,6 +95,11 @@ dependencies {
     testImplementation(platform(libs.kotlinx.coroutines.bom))
     androidTestImplementation(platform(libs.kotlinx.coroutines.bom))
 
+    // Room's test helper reads schema files with kotlinx-serialization 1.8; an older copy pulled in
+    // by the app would win in the test APK and crash it (AbstractMethodError). Pin one version.
+    implementation(platform(libs.kotlinx.serialization.bom))
+    androidTestImplementation(platform(libs.kotlinx.serialization.bom))
+
     implementation(libs.room3.runtime)
     implementation(libs.sqlite.bundled)
     ksp(libs.room3.compiler)
