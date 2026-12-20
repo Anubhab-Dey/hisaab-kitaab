@@ -1,0 +1,83 @@
+{
+    "rows": {
+        "bucket": 21,
+        "account": 6,
+        "category": 8,
+        "person": 4,
+        "system": 3,
+        "txn": 309,
+        "line": 720,
+        "tag": 3,
+        "txn_tag": 74,
+        "line_tag": 0,
+        "txn_person": 48,
+        "txn_link": 1,
+        "txn_revision": 362,
+        "attachment": 3,
+        "txn_attachment": 4,
+        "template": 1,
+        "template_line": 2,
+        "template_tag": 1,
+        "reconciliation": 1,
+        "setting": 8,
+        "home_card": 3,
+        "merge_log": 2
+    },
+    "binned": 20,
+    "balances": {
+        "1 system Opening balances": -28745000,
+        "2 system Adjustments": -12345,
+        "3 system Value changes": 0,
+        "4 account HDFC Regalia": 1452108,
+        "5 account SBI savings": 44210232,
+        "6 account Cash": 1480487,
+        "7 account Paytm": -833411,
+        "8 account Private FD": 55930061,
+        "9 account Old ICICI card": -325000,
+        "10 category Shopping": 3854046,
+        "11 category Food": 32789520,
+        "12 category Groceries": 10692582,
+        "13 category Eating out": 17467307,
+        "14 category Transport": 0,
+        "15 category Cab": 15222138,
+        "16 category Salary": -23381254,
+        "17 category Interest": -28125835,
+        "18 person Shantanu": -33672890,
+        "19 person Kaushik": -27889764,
+        "20 person Riya": -40112982,
+        "21 person Riya S": 0
+    },
+    "archived": [
+        "Old ICICI card",
+        "Riya S"
+    ],
+    "settings": {
+        "lock_delay": "5m",
+        "lock_on_open": "on",
+        "lock_pin": "pbkdf2-sha256:200000:eoFcp9BFS+EEHQMIyiaPNg:kXLaHEDakxbMzz/mfhFZo8z10OgPP1Kbe9+RkVlesAQ",
+        "month_start_day": "25",
+        "number_style": "indian",
+        "theme": "dark",
+        "week_start": "monday",
+        "year_start_month": "4"
+    },
+    "home": [
+        "0|this_month|1|",
+        "1|accounts|1|{\"v\":1}",
+        "2|people|0|"
+    ],
+    "templates": [
+        "Monthly rent"
+    ],
+    "receipts": {
+        "bc54ea2c38ac6f4ce00c45cc105717c1f014084927071e12e99cedb3e48cbff0": "3003 binned.jpg image/jpeg file=ok",
+        "1ca26d7c9339828518dc5d72ed889b1536f25243dc05e8f76a80ebbdb731390e": "3003 IMG_2041.jpg image/jpeg file=ok",
+        "ab9dad77e495cb014766ceaa1aa9a7225be3060861b6198010aca44e95838ebe": "531 bill.pdf application/pdf file=ok"
+    },
+    "receiptLinks": [
+        "305-1",
+        "306-2",
+        "307-2",
+        "308-3"
+    ]
+}
