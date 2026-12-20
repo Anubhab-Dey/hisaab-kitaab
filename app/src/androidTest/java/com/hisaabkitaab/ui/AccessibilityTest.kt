@@ -94,7 +94,7 @@ class AccessibilityTest {
     private val problems = mutableListOf<String>()
 
     private fun waitFor(text: String) =
-        compose.waitUntil(5_000) { compose.onAllNodes(hasText(text, substring = true)).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitOrDump("“$text”") { compose.onAllNodes(hasText(text, substring = true)).fetchSemanticsNodes().isNotEmpty() }
 
     private fun tap(text: String) {
         waitFor(text)
@@ -146,7 +146,7 @@ class AccessibilityTest {
         back()
         tab("Home")
         compose.onAllNodes(hasText("Add") and hasClickAction()).onFirst().performClick()
-        compose.waitUntil(5_000) { compose.onAllNodes(hasContentDescription("7")).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitOrDump("the 7 key") { compose.onAllNodes(hasContentDescription("7")).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithContentDescription("7").performClick()
         noteCutText("Add sheet")
         assertTrue(problems.joinToString("\n"), problems.isEmpty())

@@ -106,8 +106,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
           script: |
             adb logcat -G 16M
-            ./gradlew --stacktrace connectedDebugAndroidTest
-            adb logcat -d -s HkScale:I
+            ./gradlew --stacktrace connectedDebugAndroidTest; s=$?; adb logcat -d -s HkScale:I; exit $s
             python3 .github/scripts/release_smoke.py out/release-check.apk
             bash .github/scripts/sample-backup.sh ${{ matrix.api-level }}
 

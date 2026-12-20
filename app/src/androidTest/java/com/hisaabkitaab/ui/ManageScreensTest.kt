@@ -63,7 +63,7 @@ class ManageScreensTest {
     private fun keys(vararg spoken: String, scroll: Boolean = true) = spoken.forEach {
         // The keypad's sheet opens after the keyboard is put away; on API 29 the first key was
         // looked for before the sheet existed (CI run 50510877073), so wait for the key to be there.
-        compose.waitUntil(5_000) { compose.onAllNodes(hasContentDescription(it)).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitOrDump("the $it key") { compose.onAllNodes(hasContentDescription(it)).fetchSemanticsNodes().isNotEmpty() }
         val key = compose.onNodeWithContentDescription(it)
         (if (scroll) key.performScrollTo() else key).performClick()
     }
