@@ -9,6 +9,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.accessibility.enableAccessibilityChecks
@@ -17,6 +18,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -93,23 +95,33 @@ class AccessibilityTest {
 
     private val problems = mutableListOf<String>()
 
-    private fun waitFor(text: String) =
-        compose.waitOrDump("“$text”") { compose.onAllNodes(hasText(text, substring = true)).fetchSemanticsNodes().isNotEmpty() }
+    /**
+     * Waits until [text] is on screen. At 2x text a list may show only its first row, and a lazy
+     * list does not build rows that are off screen, so it scrolls the list to the text too.
+     */
+    private fun waitFor(text: String) = compose.waitOrDump("“$text”") {
+        val match = hasText(text, substring = true)
+        compose.onAllNodes(match).fetchSemanticsNodes().isNotEmpty() || run {
+            val lists = compose.onAllNodes(hasScrollToIndexAction())
+            (0 until lists.fetchSemanticsNodes().size).forEach { i -> runCatching { lists[i].performScrollToNode(match) } }
+            compose.onAllNodes(match).fetchSemanticsNodes().isNotEmpty()
+        }
+    }
 
     private fun tap(text: String) {
         waitFor(text)
-        compose.onAllNodes(hasText(text)).onFirst().performScrollTo().performClick()
+        compose.orDump("Tapping “$text”") { compose.onAllNodes(hasText(text)).onFirst().performScrollTo().performClick() }
         compose.waitForIdle()
     }
 
     /** A bottom-bar tab: the clickable node with that name (a screen may show the word too). */
     private fun tab(name: String) {
-        compose.onAllNodes(hasText(name) and hasClickAction()).onFirst().performClick()
+        compose.orDump("Tapping the $name tab") { compose.onAllNodes(hasText(name) and hasClickAction()).onFirst().performClick() }
         compose.waitForIdle()
     }
 
     private fun back() {
-        compose.onNodeWithContentDescription("Back").performClick()
+        compose.orDump("Tapping Back") { compose.onNodeWithContentDescription("Back").performClick() }
         compose.waitForIdle()
     }
 
@@ -145,9 +157,9 @@ class AccessibilityTest {
         tap("Your calendar and number style"); waitFor("Month starts on the"); noteCutText("Calendar")
         back()
         tab("Home")
-        compose.onAllNodes(hasText("Add") and hasClickAction()).onFirst().performClick()
+        compose.orDump("Tapping Add") { compose.onAllNodes(hasText("Add") and hasClickAction()).onFirst().performClick() }
         compose.waitOrDump("the 7 key") { compose.onAllNodes(hasContentDescription("7")).fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithContentDescription("7").performClick()
+        compose.orDump("Tapping the 7 key") { compose.onNodeWithContentDescription("7").performClick() }
         noteCutText("Add sheet")
         assertTrue(problems.joinToString("\n"), problems.isEmpty())
     }
