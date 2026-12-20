@@ -42,6 +42,31 @@ Other screens were checked for the same pattern: they put names the user typed i
   contrast, overlapping controls), at normal text and at 2x text, in dark and light. At 2x it
   also fails if any text is cut off (its box shorter than its lines).
 
+## What the checks found
+
+- **Speed (10,000 transactions, CI emulator):** Home 103 ms, Transactions first page 41-61 ms,
+  search 50-63 ms, Accounts 44 ms, an account page 124 ms, People 90 ms, balances 19 ms, health
+  check 74 ms, backup 0.5 s. Filling the 10,000 took 33-36 s. Nothing grows with the ledger.
+- **A person's initial was cut off at 2x text.** `PersonAvatar` fixed its font size to the tile
+  but inherited the theme's line height, which is in sp and grew to 44px in a 40px tile. The line
+  height is now fixed with the font size. No other text was cut off on the screens walked.
+- **No missing TalkBack labels, low contrast or overlapping controls** were reported by ATF on
+  any screen walked, at either text size, in either theme.
+- **ATF's touch-target check measures only the visible part of a control,** so a card half
+  scrolled out of view failed as "4dp high" (API 35 only). That check is replaced by our own on
+  controls shown whole (Compose's own bounds are clipped the same way).
+- **The known flaky test** (`ManageScreensTest.addAnAccountWithWhatItHeld`, API 29). The screen
+  dump, added for this, showed both times that the tap never reached the amount row: the name
+  field was still focused (the row's tap clears focus) and the page had scrolled back to it.
+  The focused field pulls itself back into view after the test's scroll, once the keyboard
+  settles. Waiting for the keyboard alone did not fix it; tapping again until the calculator
+  opens (at most three times) did. A person taps what is on screen, so the app is not at fault.
+- **CI:** adding the R8 release build to the emulator job left large Gradle and Kotlin daemons
+  running beside the Android 15 emulator, and the runner was shut down for lack of memory
+  twice. The daemons are now stopped before the emulator starts.
+- **Lesson kept:** a test that waits now fails with the screen's tree (`waitOrDump`, `orDump`),
+  so a CI failure says why on the first run instead of after guessed fixes.
+
 ## Schema 2 is frozen
 
 v1.0 ships schema 2 (`app/schemas/.../2.json`). From now on:

@@ -156,6 +156,11 @@ class AccessibilityTest {
     private fun noteSmallTargets(screen: String) {
         val min = with(compose.density) { 48.dp.toPx() } - 1f
         compose.onAllNodes(hasClickAction()).fetchSemanticsNodes().forEach { n ->
+            // Compose's bounds are clipped too, so a control partly or wholly scrolled out of view
+            // reads small (0x0 when off screen, run 50575415156). Check only controls shown whole on
+            // the screen at hand; ATF still checks labels, contrast and overlap on everything.
+            val shown = n.boundsInRoot
+            if (shown.width.toInt() != n.size.width || shown.height.toInt() != n.size.height) return@forEach
             val b = n.touchBoundsInRoot
             if (b.width < min || b.height < min) {
                 val name = (n.config.getOrNull(SemanticsProperties.ContentDescription) ?: n.config.getOrNull(SemanticsProperties.Text)?.map { it.text })
