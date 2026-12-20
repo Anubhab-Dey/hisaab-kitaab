@@ -93,6 +93,12 @@ jobs:
             --key-pass pass:android --ks-key-alias androiddebugkey \
             --out out/release-check.apk app/build/outputs/apk/release/*.apk
 
+      # R8 leaves large Gradle and Kotlin daemons behind. With the Android 15 emulator beside them
+      # the runner ran out of memory and was shut down twice (runs 50565600573, 50571448925), so
+      # stop them before the emulator starts; the test step starts a fresh, smaller Gradle.
+      - name: Free memory for the emulator
+        run: ./gradlew --stop; pkill -f KotlinCompileDaemon || true; free -m
+
       - name: Run tests on emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:

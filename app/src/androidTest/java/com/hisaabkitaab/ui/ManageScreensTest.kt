@@ -1,6 +1,8 @@
 package com.hisaabkitaab.ui
 
 import androidx.activity.ComponentActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
@@ -68,6 +70,16 @@ class ManageScreensTest {
         (if (scroll) key.performScrollTo() else key).performClick()
     }
 
+    /** Waits (up to 3 s) for the keyboard to show and the page to settle; an emulator without one just goes on. */
+    private fun waitForKeyboard() {
+        runCatching {
+            compose.waitUntil(3_000) {
+                ViewCompat.getRootWindowInsets(compose.activity.window.decorView)?.isVisible(WindowInsetsCompat.Type.ime()) == true
+            }
+        }
+        compose.waitForIdle()
+    }
+
     private fun openMore(row: String) {
         compose.onNodeWithText("More").performClick()
         compose.onNodeWithText(row).performScrollTo().performClick()
@@ -80,6 +92,11 @@ class ManageScreensTest {
         compose.onNodeWithContentDescription("Add account").performClick()
         waitFor("New account")
         compose.onAllNodes(hasSetTextAction()).onFirst().performTextInput("Axis")
+        // Typing opens the keyboard, and when it finishes opening the page scrolls the focused
+        // name field back into view. On API 29 that came after the scroll below and moved the
+        // amount row off screen before the tap landed (run 50571448925: the name field still
+        // focused, the row at y=759 of 640). So let the keyboard finish opening first.
+        waitForKeyboard()
         compose.onNodeWithContentDescription("Opening amount, none").performScrollTo().performClick()
         keys("5", "0", "0", scroll = false)
         compose.onNodeWithText("Done").performClick()

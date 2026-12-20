@@ -64,13 +64,15 @@ fun PersonAvatar(
     size: Dp = 40.dp,
 ) {
     val c = tileColors(colour, seed)
-    // Sized to the tile, not the phone's text size, so the letter never spills out of it.
+    // Sized to the tile, not the phone's text size, so the letter never spills out of it. The line
+    // height must be fixed too: the inherited one is in sp and grew past the tile at 2x text
+    // (AccessibilityTest, decision 0013).
     val fixedSp = with(LocalDensity.current) { (size * 0.38f).toSp() }
     val initial = name.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "?"
     Box(
         modifier.size(size).background(Color(c.background), CircleShape),
         contentAlignment = Alignment.Center,
     ) {
-        Text(initial, color = Color(c.content), fontWeight = FontWeight.SemiBold, fontSize = fixedSp)
+        Text(initial, color = Color(c.content), fontWeight = FontWeight.SemiBold, fontSize = fixedSp, lineHeight = fixedSp)
     }
 }
