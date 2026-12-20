@@ -3,13 +3,19 @@ package com.hisaabkitaab.lock
 import com.hisaabkitaab.data.db.Coded
 import com.hisaabkitaab.data.db.codeOf
 
-/** How long the app may be away before it locks again and private accounts hide. Stored by [code]. */
-enum class LockDelay(override val code: String, val seconds: Long, val label: String) : Coded {
-    IMMEDIATELY("immediately", 0, "Right away"),
-    SECONDS_30("30s", 30, "After 30 seconds"),
-    MINUTE_1("1m", 60, "After 1 minute"),
-    MINUTES_5("5m", 5 * 60, "After 5 minutes"),
-    MINUTES_15("15m", 15 * 60, "After 15 minutes"),
+/**
+ * How long the app may be away before it locks again and private accounts hide. Stored by [code].
+ *
+ * [label] names the choice in a picker; [summary] is the whole sentence shown once it is chosen.
+ * Each is written out in full here: never build one from the other by adding words around a label,
+ * because the labels are not all the same shape ("Right away" + " away" read "Right away away").
+ */
+enum class LockDelay(override val code: String, val seconds: Long, val label: String, val summary: String) : Coded {
+    IMMEDIATELY("immediately", 0, "Right away", "As soon as you leave the app."),
+    SECONDS_30("30s", 30, "After 30 seconds", "After 30 seconds away."),
+    MINUTE_1("1m", 60, "After 1 minute", "After 1 minute away."),
+    MINUTES_5("5m", 5 * 60, "After 5 minutes", "After 5 minutes away."),
+    MINUTES_15("15m", 15 * 60, "After 15 minutes", "After 15 minutes away."),
     ;
 
     val millis: Long get() = seconds * 1000

@@ -102,7 +102,7 @@ fun AppLockScreen(onBack: () -> Unit) {
                     )
                     ListRow(
                         title = "Lock again",
-                        subtitle = "${s.delay.label} away. Private accounts hide again too.",
+                        subtitle = "${s.delay.summary} Private accounts hide again too.",
                         onClick = { step = LockStep.DELAY },
                     )
                     if (biometric?.canUse() == true) {

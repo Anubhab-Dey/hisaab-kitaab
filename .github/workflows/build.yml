@@ -81,7 +81,17 @@ jobs:
           sudo udevadm trigger --name-match=kvm
 
       - name: Build test APKs
-        run: ./gradlew --stacktrace assembleDebug assembleDebugAndroidTest
+        run: ./gradlew --stacktrace assembleDebug assembleDebugAndroidTest assembleRelease
+
+      # The release APK is unsigned here (no secrets in this job). Sign it with the debug key just
+      # to install it on the emulator for the release smoke test; it is never published.
+      - name: Sign the release APK for the smoke test
+        run: |
+          bt=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          mkdir -p out
+          "$bt/apksigner" sign --ks "$HOME/.android/debug.keystore" --ks-pass pass:android \
+            --key-pass pass:android --ks-key-alias androiddebugkey \
+            --out out/release-check.apk app/build/outputs/apk/release/*.apk
 
       - name: Run tests on emulator
         uses: reactivecircus/android-emulator-runner@v2
@@ -95,7 +105,10 @@ jobs:
           emulator-boot-timeout: 600
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
           script: |
+            adb logcat -G 16M
             ./gradlew --stacktrace connectedDebugAndroidTest
+            adb logcat -d -s HkScale:I
+            python3 .github/scripts/release_smoke.py out/release-check.apk
             bash .github/scripts/sample-backup.sh ${{ matrix.api-level }}
 
       # A fresh sample backup from this build, for freezing into the test files at a release.
@@ -147,6 +160,11 @@ jobs:
           } >> "$GITHUB_ENV"
 
       - run: ./gradlew --stacktrace assembleDebug assembleRelease
+
+      # Schema 2 shipped in v1.0 and is frozen (decision 0013). Room rewrites the schema file of
+      # the current version on every build, so a changed entity without a new version shows here.
+      - name: Released database schemas are unchanged
+        run: git diff --exit-code -- app/schemas/ || { echo "::error::A released database schema changed. Add a new schema version with a tested migration instead (decision 0013)."; exit 1; }
 
       - name: Collect APKs
         run: |

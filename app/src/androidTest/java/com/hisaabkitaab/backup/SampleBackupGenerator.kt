@@ -3,6 +3,9 @@ package com.hisaabkitaab.backup
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.hisaabkitaab.data.AppVersion
+import com.hisaabkitaab.lock.LockCodec
+import com.hisaabkitaab.lock.LockDelay
+import com.hisaabkitaab.lock.PinHash
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
@@ -25,6 +28,12 @@ class SampleBackupGenerator {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val f = DataFixture("sample").open(AppVersion.of(context)) // the real build's version
         try {
+            // Since schema 2 a private account needs a PIN (decision 0012), so the sample has one.
+            val pin = PinHash.create(PIN)
+            f.rawSql(
+                "INSERT INTO setting (key, value) VALUES ('${LockCodec.Keys.PIN}', '$pin'), " +
+                    "('${LockCodec.Keys.ON_OPEN}', 'on'), ('${LockCodec.Keys.DELAY}', '${LockDelay.MINUTES_5.code}')",
+            )
             SampleData.populate(f, seed = 20261219, transactions = 300)
             val report = f.health()
             assertTrue(report.toString(), report.isHealthy)
@@ -38,6 +47,10 @@ class SampleBackupGenerator {
     }
 
     companion object {
-        const val NAME = "sample-1"
+        /** Sample 1 was made at schema 1 (thread 3); sample 2 at schema 2, the v1.0 release. */
+        const val NAME = "sample-2"
+
+        /** The PIN in sample 2, so a test can check a restore brings the lock back. */
+        const val PIN = "2580"
     }
 }

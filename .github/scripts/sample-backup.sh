@@ -19,7 +19,8 @@ echo "$result" | tail -15
 echo "$result" | grep -q "OK (1 test)" || { echo "Sample backup generator failed"; exit 1; }
 
 mkdir -p out/sample-backup
-for f in sample-1.hkbackup sample-1.expected.json; do
+name=$(grep -o 'const val NAME = "[^"]*"' app/src/androidTest/java/com/hisaabkitaab/backup/SampleBackupGenerator.kt | cut -d\" -f2)
+for f in "$name.hkbackup" "$name.expected.json"; do
   adb exec-out run-as com.hisaabkitaab.debug cat "files/sample-backup/$f" > "out/sample-backup/$f"
   [ -s "out/sample-backup/$f" ] || { echo "$f is empty"; exit 1; }
 done

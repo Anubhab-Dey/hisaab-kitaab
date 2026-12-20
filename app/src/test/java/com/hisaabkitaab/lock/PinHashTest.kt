@@ -83,6 +83,24 @@ class LockCodecTest {
         assertEquals(listOf("immediately", "30s", "1m", "5m", "15m"), LockDelay.entries.map { it.code })
     }
 
+    /** Each delay's sentence is written out whole; "Right away" once read "Right away away". */
+    @Test fun eachDelayReadsAsOneSentence() {
+        assertEquals(
+            listOf(
+                "As soon as you leave the app.",
+                "After 30 seconds away.",
+                "After 1 minute away.",
+                "After 5 minutes away.",
+                "After 15 minutes away.",
+            ),
+            LockDelay.entries.map { it.summary },
+        )
+        LockDelay.entries.forEach { d ->
+            val words = d.summary.lowercase().split(Regex("[^a-z0-9]+")).filter { it.isNotEmpty() }
+            assertTrue("${d.summary} repeats a word", words.zipWithNext().none { (a, b) -> a == b })
+        }
+    }
+
     @Test fun anEmptyPinIsNoPinAndUnknownValuesReadAsDefaults() {
         val s = LockCodec.decode(mapOf(LockCodec.Keys.PIN to "", LockCodec.Keys.ON_OPEN to "maybe", LockCodec.Keys.DELAY to "2h"))
         assertEquals(LockSettings(), s)

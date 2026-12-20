@@ -2,7 +2,11 @@ package com.hisaabkitaab.backup
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.hisaabkitaab.lock.LockCodec
+import com.hisaabkitaab.lock.PinHash
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -31,6 +35,9 @@ class SampleBackupTest {
                 val report = f.health()
                 assertTrue("$name: $report", report.isHealthy)
                 assertEquals(name, SampleFacts.encode(expected), SampleFacts.encode(SampleFacts.read(f.data, f.paths.receipts)))
+                // A sample made with a PIN brings the same PIN back (sample 2 on).
+                val pin = (expected["settings"] as JsonObject)[LockCodec.Keys.PIN]?.jsonPrimitive?.content
+                if (pin != null) assertTrue("$name: the PIN came back", PinHash.matches(SampleBackupGenerator.PIN, pin))
             } finally {
                 f.close()
             }
