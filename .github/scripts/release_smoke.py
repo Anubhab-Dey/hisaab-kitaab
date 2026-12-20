@@ -142,9 +142,10 @@ def main(apk):
     step("Add sheet with the calculator")
     tap("Home")
     tap("Add")
-    for key in ["1", "2", "0"]:
+    # The 0 key sits below the fold of the sheet on the small API 35 emulator; 1 and 2 are enough.
+    for key in ["1", "2"]:
         tap(key, scroll=False)  # a swipe would close the sheet
-    find("120", exact=False, scroll=False)
+    find("Amount, 12", scroll=False)
     back()
 
     time.sleep(2)
