@@ -40,10 +40,30 @@ def crashed():
     return PKG in log and ("FATAL EXCEPTION" in log or "AndroidRuntime" in log), log
 
 
-def find(text, exact=True, timeout=20):
-    """Waits for a node whose text or description is [text] (or contains it); returns its centre."""
+SIZE = []
+
+
+def swipe(up):
+    """Scrolls the screen: uiautomator only sees what is on screen, and More is longer than it."""
+    if not SIZE:
+        w, h = map(int, re.findall(r"(\d+)x(\d+)", adb("shell", "wm", "size"))[-1])
+        SIZE.extend([w, h])
+    w, h = SIZE
+    low, high = int(h * 0.65), int(h * 0.35)
+    y1, y2 = (low, high) if up else (high, low)
+    adb("shell", "input", "swipe", str(w // 2), str(y1), str(w // 2), str(y2), "300", check=False)
+    time.sleep(1)
+
+
+def find(text, exact=True, timeout=20, scroll=True):
+    """Waits for a node whose text or description is [text] (or contains it), scrolling down
+    then up to look for it; returns its centre."""
     end = time.time() + timeout
+    tries = 0
     while time.time() < end:
+        if scroll and tries >= 2:  # not there yet: look further down, then back up
+            swipe(up=(tries // 4) % 2 == 0)
+        tries += 1
         bad, log = crashed()
         if bad:
             fail(f"the app crashed while waiting for “{text}”", log)
@@ -56,8 +76,8 @@ def find(text, exact=True, timeout=20):
     fail(f"“{text}” never showed", "On screen: " + " | ".join(seen))
 
 
-def tap(text, exact=True):
-    x, y = find(text, exact)
+def tap(text, exact=True, scroll=True):
+    x, y = find(text, exact, scroll=scroll)
     adb("shell", "input", "tap", str(x), str(y))
     time.sleep(1)
 
@@ -123,8 +143,8 @@ def main(apk):
     tap("Home")
     tap("Add")
     for key in ["1", "2", "0"]:
-        tap(key)
-    find("120", exact=False)
+        tap(key, scroll=False)  # a swipe would close the sheet
+    find("120", exact=False, scroll=False)
     back()
 
     time.sleep(2)
