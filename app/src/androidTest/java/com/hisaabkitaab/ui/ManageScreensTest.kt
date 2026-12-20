@@ -92,12 +92,18 @@ class ManageScreensTest {
         compose.onNodeWithContentDescription("Add account").performClick()
         waitFor("New account")
         compose.onAllNodes(hasSetTextAction()).onFirst().performTextInput("Axis")
-        // Typing opens the keyboard, and when it finishes opening the page scrolls the focused
-        // name field back into view. On API 29 that came after the scroll below and moved the
-        // amount row off screen before the tap landed (run 50571448925: the name field still
-        // focused, the row at y=759 of 640). So let the keyboard finish opening first.
+        // On API 29 the tap on the amount row sometimes never reached it: twice the screen dump
+        // showed the name field still focused (the row's tap clears focus first) and the page
+        // scrolled back to the name field, the row at y=759 of 640 (runs 50571448925 and
+        // 50573402748, the second after waiting for the keyboard). The focused field pulls itself
+        // back into view after our scroll. A person taps what they see, so tap again until the
+        // calculator opens, at most three times.
         waitForKeyboard()
-        compose.onNodeWithContentDescription("Opening amount, none").performScrollTo().performClick()
+        repeat(3) {
+            if (compose.onAllNodes(hasContentDescription("5")).fetchSemanticsNodes().isNotEmpty()) return@repeat
+            compose.onNodeWithContentDescription("Opening amount, none").performScrollTo().performClick()
+            runCatching { compose.waitUntil(2_000) { compose.onAllNodes(hasContentDescription("5")).fetchSemanticsNodes().isNotEmpty() } }
+        }
         keys("5", "0", "0", scroll = false)
         compose.onNodeWithText("Done").performClick()
         compose.onNodeWithText("Add account").performScrollTo().performClick()

@@ -21,6 +21,9 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import com.google.android.apps.common.testing.accessibility.framework.AccessibilityCheckResultUtils.matchesCheckNames
+import org.hamcrest.CoreMatchers.containsString
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.android.apps.common.testing.accessibility.framework.integrations.espresso.AccessibilityValidator
 import com.hisaabkitaab.data.db.TxnKind
@@ -75,7 +78,14 @@ class AccessibilityTest {
     }
 
     private fun show(fontScale: Float, dark: Boolean) {
-        compose.enableAccessibilityChecks(AccessibilityValidator().setRunChecksFromRootView(true))
+        compose.enableAccessibilityChecks(
+            AccessibilityValidator()
+                .setRunChecksFromRootView(true)
+                // ATF measures a control by the part of it on screen, so a card half scrolled out
+                // of view failed as "4dp high" on API 35 (runs 50571448925, 50573402748), never on
+                // API 29. Touch targets are checked below on the full control instead.
+                .setSuppressingResultMatcher(matchesCheckNames(containsString("TouchTargetSizeCheck"))),
+        )
         val manage = AppManageData({ f.db }, flowOf(f.db), f.clock)
         compose.setContent {
             val density = LocalDensity.current
@@ -125,8 +135,8 @@ class AccessibilityTest {
         compose.waitForIdle()
     }
 
-    /** Notes every text on screen whose box is shorter than its lines need, i.e. cut off. */
-    private fun noteCutText(screen: String) {
+    /** Notes every text on screen whose box is shorter than its lines need (cut off), and small touch targets. */
+    private fun noteScreen(screen: String) {
         compose.waitForIdle()
         fun visit(n: SemanticsNode) {
             val layout = n.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.let { get ->
@@ -139,28 +149,42 @@ class AccessibilityTest {
             n.children.forEach(::visit)
         }
         compose.onAllNodes(isRoot(), useUnmergedTree = true).fetchSemanticsNodes().forEach(::visit)
+        noteSmallTargets(screen)
+    }
+
+    /** Notes every control whose touch area (the whole control, on screen or not) is under 48dp a side. */
+    private fun noteSmallTargets(screen: String) {
+        val min = with(compose.density) { 48.dp.toPx() } - 1f
+        compose.onAllNodes(hasClickAction()).fetchSemanticsNodes().forEach { n ->
+            val b = n.touchBoundsInRoot
+            if (b.width < min || b.height < min) {
+                val name = (n.config.getOrNull(SemanticsProperties.ContentDescription) ?: n.config.getOrNull(SemanticsProperties.Text)?.map { it.text })
+                    ?.joinToString()
+                problems += "$screen: “$name” is ${b.width.toInt()}x${b.height.toInt()}px to touch, under 48dp"
+            }
+        }
     }
 
     private fun walk(fontScale: Float, dark: Boolean) {
         show(fontScale, dark)
-        waitFor("so far"); noteCutText("Home")
-        tab("Transactions"); waitFor("Chai and samosa"); noteCutText("Transactions")
-        tap("Chai and samosa"); waitFor("Edit"); noteCutText("Transaction detail")
+        waitFor("so far"); noteScreen("Home")
+        tab("Transactions"); waitFor("Chai and samosa"); noteScreen("Transactions")
+        tap("Chai and samosa"); waitFor("Edit"); noteScreen("Transaction detail")
         back()
-        tab("People"); waitFor("Shantanu"); noteCutText("People")
-        tab("More"); waitFor("Accounts"); noteCutText("More")
-        tap("Accounts"); waitFor("SBI savings"); noteCutText("Accounts")
-        tap("SBI savings"); waitFor("Check balance"); noteCutText("Account page")
+        tab("People"); waitFor("Shantanu"); noteScreen("People")
+        tab("More"); waitFor("Accounts"); noteScreen("More")
+        tap("Accounts"); waitFor("SBI savings"); noteScreen("Accounts")
+        tap("SBI savings"); waitFor("Check balance"); noteScreen("Account page")
         back(); back()
-        tap("Categories and tags"); waitFor("Shopping"); noteCutText("Categories")
+        tap("Categories and tags"); waitFor("Shopping"); noteScreen("Categories")
         back()
-        tap("Your calendar and number style"); waitFor("Month starts on the"); noteCutText("Calendar")
+        tap("Your calendar and number style"); waitFor("Month starts on the"); noteScreen("Calendar")
         back()
         tab("Home")
         compose.orDump("Tapping Add") { compose.onAllNodes(hasText("Add") and hasClickAction()).onFirst().performClick() }
         compose.waitOrDump("the 7 key") { compose.onAllNodes(hasContentDescription("7")).fetchSemanticsNodes().isNotEmpty() }
         compose.orDump("Tapping the 7 key") { compose.onNodeWithContentDescription("7").performClick() }
-        noteCutText("Add sheet")
+        noteScreen("Add sheet")
         assertTrue(problems.joinToString("\n"), problems.isEmpty())
     }
 
