@@ -81,7 +81,10 @@ v1.0 ships schema 2 (`app/schemas/.../2.json`). From now on:
 
 ## The release
 
-- Tag `v1.0.0` runs the Release workflow: unit tests, lint, a signed and shrunk APK on GitHub
+- The Release workflow can also be run by hand with a version (Actions › Release › Run workflow,
+  version `1.0.0`), which makes the tag `v1.0.0` itself. Claude's sessions cannot push tags (the
+  git proxy refuses them), so v1.0.0 was started this way, with Anubhab's approval.
+- Tag `v1.0.0` (pushed, or made by the run above) runs the Release workflow: unit tests, lint, a signed and shrunk APK on GitHub
   Releases. The version name comes from the tag; the version code is the commit count, as
   before.
 - The release app is `com.hisaabkitaab`; the builds Anubhab installed so far were the debug app

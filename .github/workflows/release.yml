@@ -1,5 +1,5 @@
 # Publishes a signed APK as a GitHub Release.
-# Run it from the Actions tab ("Run workflow"), or push a tag like v0.1.0.
+# Run it from the Actions tab ("Run workflow", with a version like 1.0.0), or push a tag like v1.0.0.
 # The release page can be opened on the phone to download and install the APK.
 name: Release
 
@@ -7,6 +7,11 @@ on:
   push:
     tags: ["v*"]
   workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to release, like 1.0.0 (makes tag v1.0.0). Leave empty for a test build."
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -28,11 +33,16 @@ jobs:
       - uses: gradle/actions/setup-gradle@v5
 
       - name: Set version
+        env:
+          INPUT_VERSION: ${{ github.event.inputs.version }}
         run: |
           count=$(git rev-list --count HEAD)
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
             name="${GITHUB_REF_NAME#v}"
             tag="$GITHUB_REF_NAME"
+          elif [[ -n "$INPUT_VERSION" ]]; then
+            name="${INPUT_VERSION#v}"
+            tag="v$name"
           else
             name="0.1.$count"
             tag="build-$count"
