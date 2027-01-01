@@ -34,7 +34,7 @@ jobs:
         with:
           check_name: Unit test results
           report_paths: app/build/test-results/**/*.xml
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: unit-test-reports
@@ -49,7 +49,7 @@ jobs:
           fetch-depth: 0
       - uses: ./.github/actions/setup
       - run: ./gradlew --stacktrace lintDebug
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: lint-report
@@ -117,7 +117,7 @@ jobs:
             bash .github/scripts/sample-backup.sh ${{ matrix.api-level }}
 
       # A fresh sample backup from this build, for freezing into the test files at a release.
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v7
         if: success() && matrix.api-level == 35
         with:
           name: sample-backup
@@ -128,7 +128,7 @@ jobs:
         with:
           check_name: Device test results (API ${{ matrix.api-level }})
           report_paths: app/build/outputs/androidTest-results/connected/**/*.xml
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: device-test-reports-api${{ matrix.api-level }}
@@ -177,14 +177,14 @@ jobs:
           cp app/build/outputs/apk/debug/*.apk out/hisaab-kitaab-debug.apk
           cp app/build/outputs/apk/release/*.apk out/hisaab-kitaab-release.apk
 
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v7
         with:
           name: hisaab-kitaab-${{ env.HK_VERSION_NAME }}
           path: out/*.apk
           if-no-files-found: error
 
       # Room writes the database schema here; keep a copy so schema changes can be committed.
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v7
         with:
           name: room-schemas
           path: app/schemas/
